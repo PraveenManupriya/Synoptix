@@ -1352,7 +1352,7 @@ const NDT=(function(){
  function toXml(o){const q=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const props=st=>((st&&st.properties)||[]).map(p=>`<Property name="${q(p.name)}"${p.type?` type="${q(p.type)}"`:''}><Value>${q(p.value)}</Value></Property>`).join('');
   const attrs=st=>Object.entries(st||{}).filter(([k,v])=>k!=='properties'&&(v===null||typeof v!=='object')).map(([k,v])=>` ${k}="${q(v)}"`).join('');
-  const stEl=st=>`<State value="${q(st&&st.value!=null?st.value:'')}">${props(st)}</State>`;
+  const stEl=st=>`<State value="${q(st&&st.value!=null?st.value:'')}"${attrs(Object.fromEntries(Object.entries(st||{}).filter(([k])=>k!=='value')))}>${props(st)}</State>`;
   let x=`<DigitalTransform type="${q(o.type||'VALUE')}">`;const bs=o.boundaries||[];
   if(bs.length)x+='<Boundaries>'+bs.map(b=>`<Boundary${attrs(b)}>${props(b)}</Boundary>`).join('')+'</Boundaries>';
   x+='<Values>'+(o.values||[]).map(stEl).join('')+'</Values>';if(o.default)x+='<Default>'+stEl(o.default)+'</Default>';if(o.nodata)x+='<NoData>'+stEl(o.nodata)+'</NoData>';return x+'</DigitalTransform>'}
@@ -1712,7 +1712,7 @@ function pInput(e,pr,val,attrs,dis){const n=pr.name,v=val,t=pr.type,a=`${attrs}`
  switch(t){
  case'int':case'double':case'animation_frame':return`<input type="number" step="${t=='double'?'any':1}" ${a} value="${esc(v??'')}"${dis}>`;
  case'boolean':return`<input type="checkbox" ${a} ${v?'checked':''}${dis}>`;
- case'color':{const au=isAutoInk(e,n,v),c=au?cellInk():/^#[0-9a-f]{6}$/i.test(v||'')?v:'#000000',bgProp=/back_color|background_color|plate_color/i.test(n)||/background/i.test(pr.label||'');return`<span class="cw"><input type="color" ${a} value="${c}"${dis}><input type="text" class="hex" ${a} value="${esc(au?c:(v??''))}" placeholder="#RRGGBB"${au?' title="Auto: follows the theme / page background until you pick a colour"':''}${dis}>${bgProp?`<select data-color-mode="${esc(n)}" title="Cell background mode" style="max-width:112px"${dis}><option value="color"${v==='transparent'?'':' selected'}>Color</option><option value="transparent"${v==='transparent'?' selected':''}>Transparent</option></select>`:''}</span>`}
+ case'color':{const au=isAutoInk(e,n,v),c=au?cellInk():/^#[0-9a-f]{6}$/i.test(v||'')?v:'#000000',bgProp=(/back_color|background_color|plate_color/i.test(n)||/background/i.test(pr.label||''))&&!/text/i.test(e.type);return`<span class="cw"><input type="color" ${a} value="${c}"${dis}><input type="text" class="hex" ${a} value="${esc(au?c:(v??''))}" placeholder="#RRGGBB"${au?' title="Auto: follows the theme / page background until you pick a colour"':''}${dis}>${bgProp?`<select data-color-mode="${esc(n)}" title="Cell background mode" style="max-width:112px"${dis}><option value="color"${v==='transparent'?'':' selected'}>Color</option><option value="transparent"${v==='transparent'?' selected':''}>Transparent</option></select>`:''}</span>`}
  case'percentage':{const pv=(v===''||v==null||!Number.isFinite(+v))?100:v;return`<span class="cw"><input type="range" min="0" max="100" ${a} value="${pv}"${dis}><output style="min-width:26px">${pv}</output></span>`}
  case'textchoice':return`<select ${a}${dis}><option value="">(default)</option>${pr.choices.map(c=>`<option${String(v)==c?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
  case'fontname':return`<select ${a}${dis}><option value="">(default)</option>${FONTS.map(c=>`<option${v==c?' selected':''}>${c}</option>`).join('')}</select>`;
@@ -2473,11 +2473,12 @@ function parseLayout(xml){const d=new DOMParser().parseFromString(xml,'text/xml'
   if(type=='table')tblFix(p);
   const cellExtras=Object.fromEntries([...c.attributes].filter(a=>a.name!=='type').map(a=>[a.name,a.value]));
   return{uid:'u'+uidn++,type,x:g.left||0,y:g.top||0,w:g.width||100,h:g.height||60,rot:rot0,locked,p,raw,ov,rawCellExtras:cellExtras}})}
+function dtArr2Obj(a){return{type:'VALUE',boundaries:[],values:a.filter(x=>x&&typeof x==='object').map(x=>({value:toStr(x.state),properties:Object.entries(x).filter(([k,v])=>k!=='state'&&v!==undefined&&v!==null&&v!=='').map(([k,v])=>({name:k,value:toStr(v)}))}))}}
 function valStr(e,name,ox,oy){switch(name){case'left':return toStr(e.x+ox);case'top':return toStr(e.y+oy);case'width':return toStr(e.w);case'height':return toStr(e.h);case'__rte_locked__':return e.locked?'true':'false';case'rotation':return toStr(e.rot||0);case'id':return e.p.id||''}
  const p=e.p;if(/chart$/.test(e.type)&&Array.isArray(p.series)){const s=p.series,m=/^(bar-color|legend-title|bar-type)-(\d)$/.exec(name);if(name=='property')return ptStr(s.map(x=>x.pt).filter(Boolean));if(m){const x=s[+m[2]-1];if(!x)return'';return m[1]=='bar-color'?x.color||'':m[1]=='legend-title'?x.legend||'':x.type||''}}if(name=='item_list'&&Array.isArray(p.item_list)){const q=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');return'<Items>'+p.item_list.map(it=>'<Item'+Object.entries(it||{}).map(([k,x])=>' '+k+'="'+q(x==null?'':x)+'"').join('')+' />').join('')+'</Items>'}
  if(name==='digitaltransform'&&p[name]&&typeof p[name]==='object'&&!Array.isArray(p[name]))return NDT.toXml(p[name]);
  /* editor-defined states (array of {state, prop:value...}) are written as a native <DigitalTransform> table so State/Overrides survive save/export/re-import */
- if(name==='digitaltransform'&&Array.isArray(p[name])&&p[name].length)return NDT.toXml({type:'VALUE',boundaries:[],values:p[name].filter(x=>x&&typeof x==='object').map(x=>({value:toStr(x.state),properties:Object.entries(x).filter(([k,v])=>k!=='state'&&v!==undefined&&v!==null&&v!=='').map(([k,v])=>({name:k,value:toStr(v)}))}))});
+ if(name==='digitaltransform'&&Array.isArray(p[name])&&p[name].length)return NDT.toXml(dtArr2Obj(p[name]));
  return toStr(p[name])}
 const geoNames=['left','top','width','height'];
 function buildLayout(){const ox=S.page.ox||0,oy=S.page.oy||0,out=['<Cells>'];
@@ -2487,7 +2488,7 @@ function buildLayout(){const ox=S.page.ox||0,oy=S.page.oy||0,out=['<Cells>'];
   const emit=a=>{const n=a.name;done.add(n);let s=valStr(e,n,ox,oy);const original=Object.prototype.hasOwnProperty.call(a,'__originalValue')?a.__originalValue:a.value;const hadValue=Object.prototype.hasOwnProperty.call(a,'__hadValue')?a.__hadValue:Object.prototype.hasOwnProperty.call(a,'value');
    const current=valStr(e,n,ox,oy),last=lastOriginal.get(n);
    if(hadValue&&last!==undefined&&toStr(current)===toStr(last))s=toStr(original);
-   else if(!hadValue&&e.p&&Object.prototype.hasOwnProperty.call(e.p,n))s=n==='item_list'?current:toStr(e.p[n]);
+   else if(!hadValue&&e.p&&Object.prototype.hasOwnProperty.call(e.p,n))s=(n==='item_list'||n==='digitaltransform')?current:toStr(e.p[n]);
    const attrs=Object.entries(a).filter(([k])=>!['value','__originalValue','__hadValue'].includes(k)).map(([k,v])=>`${k}="${xa(v)}"`).join(' ');
    out.push(`    <Property ${attrs}>`);if(hadValue||(n==='rotation'&&e.rot)||geoNames.includes(n)||n==='__rte_locked__'||n==='id'||e.p&&Object.prototype.hasOwnProperty.call(e.p,n))out.push(`      <Value>${xe(s)}</Value>`);out.push('    </Property>')};
   if(!raw.length){raw=[{...metaOf('id'),type:'',label:'id'},{...metaOf('left'),type:'',label:'left'},{...metaOf('top'),type:'',label:'top'},{...metaOf('width'),label:'Width'},{...metaOf('height'),label:'Height'},{type:'',name:'__rte_locked__',label:'',metatype:'',required:'false'}]}
@@ -2901,7 +2902,7 @@ renderObjBar();startup();
       // Auto ink: empty / default font colour on text cells follows the theme (same rule the canvas uses)
       const au = (typeof isAutoInk==='function') && isAutoInk(e, n, v);
       const c = au ? cellInk() : (/^#[0-9a-f]{6}/i.test(v||'') ? v.slice(0,7) : ((n==='fontcolor' || /fontcolor$/i.test(n)) && !(v||'').trim() ? cellInk() : '#000000'));
-      const bgProp = /back_color|background_color|plate_color|background/i.test(n)||/background/i.test(pr.label||'');
+      const bgProp = (/back_color|background_color|plate_color|background/i.test(n)||/background/i.test(pr.label||''))&&!/text/i.test(e.type);/* Text cells: no Color/Transparent dropdown (type 'transparent' in the hex box if needed) */
       const isTrans = v==='transparent' || v==='none';
       return `<span class="cw"><input type="color" ${attrs} value="${c}"${dis}${isTrans?' style="opacity:.35"':''}><input type="text" class="hex" ${attrs} value="${esc(isTrans?'transparent':(au?'':(v??'')))}" placeholder="${au?'Auto (follows theme)':'#RRGGBB or transparent'}"${au?' title="Auto: follows the theme / page background until you pick a colour"':''}${dis}>${bgProp?`<select data-color-mode="${esc(n)}" title="Background mode" style="max-width:112px"${dis}><option value="color"${isTrans?'':' selected'}>Color</option><option value="transparent"${isTrans?' selected':''}>Transparent</option></select>`:''}</span>`;
     }
@@ -3629,7 +3630,8 @@ renderObjBar();startup();
      else if(pr.name==='item_list'&&s.startsWith('<')){const o=itemsFromXml(s);if(o){v=o;structured=true}}
      else if(pr.name==='property'&&s.startsWith('<')){const o=pointFromXml(s);if(o){v=o;structured=true}}
      else if(pr.name==='property'&&s===''){v=undefined}
-    }else if(v!==null&&typeof v==='object'){structured=true}
+    }else if(pr.name==='digitaltransform'&&Array.isArray(v)&&v.length){v=dtArr2Obj(v);structured=true}
+    else if(v!==null&&typeof v==='object'){structured=true}
     else{
      const o=orig.get(pr.name);
      if(o&&typeof convIn==='function'&&String(scalar(convIn(cell.type,pr.name,o.t,o.v)))===String(scalar(v)))v=o.v;else v=scalar(v);
