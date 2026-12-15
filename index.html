@@ -1569,6 +1569,12 @@ function pickUnlocked(ev,t){const n=t.closest('.el');if(!n||preview||RT.tedit||e
  return null}
 /* marquee keeps the order cells were first caught by the rectangle, so the first-caught cell is the Align anchor */
 function mqOrder(seen,hit,start){const ids=new Set(hit.map(q=>q.uid));seen=seen.filter(u=>ids.has(u));const cx=q=>Math.hypot(q.x+q.w/2-start.x,q.y+q.h/2-start.y);hit.filter(q=>!seen.includes(q.uid)).sort((a,b)=>cx(a)-cx(b)).forEach(q=>seen.push(q.uid));return seen}
+/* Commit a half-edited property field BEFORE a click elsewhere (canvas, toolbar...) re-renders the panel and throws the edit away. */
+(function(){const edt=n=>n&&n.matches&&n.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]),textarea');
+ document.addEventListener('focusin',ev=>{if(edt(ev.target))ev.target._v0=ev.target.value},true);
+ document.addEventListener('change',ev=>{if(edt(ev.target))ev.target._v0=ev.target.value},true);
+ document.addEventListener('pointerdown',ev=>{const a=document.activeElement;if(!edt(a)||!a.closest('#pane,#rib'))return;if(ev.target.closest&&ev.target.closest('#pane,#rib'))return;
+  if(a.value!==a._v0){a._v0=a.value;a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}))}},true)})();
 /* The selected cell's resize/rotate handles stay usable even when another cell overlaps them (hit-test through whatever is on top). */
 function hiddenHandle(x,y){if(preview||RT.tedit)return null;const hs=document.elementsFromPoint(x,y).find(n=>n.dataset&&(n.dataset.h||n.dataset.rot)&&n.closest&&n.closest('.el.sel'));return hs||null}
 (function(){const st=document.createElement('style');st.textContent='body.hh-on #page,body.hh-on #page *{cursor:var(--hhc)!important}body.canvas-pointer-drag #page,body.canvas-pointer-drag #page *{cursor:default!important}';document.head.appendChild(st);
