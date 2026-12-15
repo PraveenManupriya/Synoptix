@@ -2476,6 +2476,8 @@ function parseLayout(xml){const d=new DOMParser().parseFromString(xml,'text/xml'
 function valStr(e,name,ox,oy){switch(name){case'left':return toStr(e.x+ox);case'top':return toStr(e.y+oy);case'width':return toStr(e.w);case'height':return toStr(e.h);case'__rte_locked__':return e.locked?'true':'false';case'rotation':return toStr(e.rot||0);case'id':return e.p.id||''}
  const p=e.p;if(/chart$/.test(e.type)&&Array.isArray(p.series)){const s=p.series,m=/^(bar-color|legend-title|bar-type)-(\d)$/.exec(name);if(name=='property')return ptStr(s.map(x=>x.pt).filter(Boolean));if(m){const x=s[+m[2]-1];if(!x)return'';return m[1]=='bar-color'?x.color||'':m[1]=='legend-title'?x.legend||'':x.type||''}}if(name=='item_list'&&Array.isArray(p.item_list)){const q=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');return'<Items>'+p.item_list.map(it=>'<Item'+Object.entries(it||{}).map(([k,x])=>' '+k+'="'+q(x==null?'':x)+'"').join('')+' />').join('')+'</Items>'}
  if(name==='digitaltransform'&&p[name]&&typeof p[name]==='object'&&!Array.isArray(p[name]))return NDT.toXml(p[name]);
+ /* editor-defined states (array of {state, prop:value...}) are written as a native <DigitalTransform> table so State/Overrides survive save/export/re-import */
+ if(name==='digitaltransform'&&Array.isArray(p[name])&&p[name].length)return NDT.toXml({type:'VALUE',boundaries:[],values:p[name].filter(x=>x&&typeof x==='object').map(x=>({value:toStr(x.state),properties:Object.entries(x).filter(([k,v])=>k!=='state'&&v!==undefined&&v!==null&&v!=='').map(([k,v])=>({name:k,value:toStr(v)}))}))});
  return toStr(p[name])}
 const geoNames=['left','top','width','height'];
 function buildLayout(){const ox=S.page.ox||0,oy=S.page.oy||0,out=['<Cells>'];
@@ -3133,7 +3135,7 @@ renderObjBar();startup();
  function exportWarnings(data){const w=[],ids={};S.els.forEach(e=>{ids[e.p.id]=(ids[e.p.id]||0)+1});
   Object.entries(ids).forEach(([k,n])=>{if(n>1)w.push('Duplicate cell ID "'+k+'" used '+n+' times')});
   if(S.els.some(e=>e.type==='table'))w.push('Table cells are editor-only (not a native IBMS cell type) - they will not work in IBMS.');
-  S.els.forEach(e=>{const dt=e.p.digitaltransform;if(Array.isArray(dt)&&dt.length)w.push('"'+e.p.id+'": editor-defined states use a simplified format - verify in IBMS.')});
+  
   S.els.forEach(e=>{if(/chart$/.test(e.type)&&Array.isArray(e.p.series)&&e.p.series.length>3)w.push('"'+e.p.id+'": native format holds 3 series; extra series are dropped.')});
   return w}
  function missingRes(){const m=new Map();S.els.forEach(e=>Object.entries(e.p).forEach(([k,v])=>{if(/image$/.test(k)&&typeof v==='string'&&v&&!resUrl(v)){if(!m.has(v))m.set(v,new Set());m.get(v).add(e.p.id||e.type)}}));return m}
