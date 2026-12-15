@@ -1170,7 +1170,7 @@ const CATS=[['Text & Values',['textlabel','analogtext','digitaltext','table']],
  ['Shapes',['multistaterectangle','multistateellipse','multistatetriangle','polygon','rectangleframe','ellipseframe','triangleframe','polygonframe']],['Media',['image','digitalimage','digitalanimation']],
  ['Controls',['commandbutton','togglebutton','circularcommandbutton','incrementcommandbutton','navigationbutton','valuecommand','selectioncommand','knobcontrol','slidercontrol','verticalslidercontrol']],
  ['Indicators',['analogdial','analogfill','analogfillslider','analogwedge','rotor']],['Charts',['barchart','linechart','areachart','piechart']]];
-const ICON={textlabel:'T',analogtext:'1.5',digitaltext:'🔢',table:'▦',analogdial:'◔',analogfill:'▮',analogfillslider:'▯',analogwedge:'◕',rotor:'✣',multistaterectangle:'▬',multistateellipse:'⬬',multistatetriangle:'▲',polygon:'⬢',rectangleframe:'▭',ellipseframe:'◯',triangleframe:'△',polygonframe:'⬡',commandbutton:'🔘',togglebutton:'⏻',circularcommandbutton:'⏺',incrementcommandbutton:'➕',navigationbutton:'➡',valuecommand:'✎',selectioncommand:'☰',knobcontrol:'🎛',slidercontrol:'↔',verticalslidercontrol:'↕',image:'🖼',digitalimage:'🖼',digitalanimation:'🎞',barchart:'📊',linechart:'📈',areachart:'📉',piechart:'🥧'};
+const ICON={textlabel:'T',analogtext:'12.3',digitaltext:'🔢',table:'▦',analogdial:'◔',analogfill:'▮',analogfillslider:'▯',analogwedge:'◕',rotor:'✣',multistaterectangle:'▬',multistateellipse:'⬬',multistatetriangle:'▲',polygon:'⬢',rectangleframe:'▭',ellipseframe:'◯',triangleframe:'△',polygonframe:'⬡',commandbutton:'🔘',togglebutton:'⏻',circularcommandbutton:'⏺',incrementcommandbutton:'➕',navigationbutton:'➡',valuecommand:'✎',selectioncommand:'☰',knobcontrol:'🎛',slidercontrol:'↔',verticalslidercontrol:'↕',image:'🖼',digitalimage:'🖼',digitalanimation:'🎞',barchart:'📊',linechart:'📈',areachart:'📉',piechart:'🥧'};
 const SZ={textlabel:[140,32],analogtext:[110,34],digitaltext:[110,34],table:[360,140],analogdial:[130,130],analogfill:[40,120],analogfillslider:[40,120],analogwedge:[120,120],rotor:[100,100],multistaterectangle:[110,64],multistateellipse:[100,100],multistatetriangle:[100,90],polygon:[100,90],rectangleframe:[130,80],ellipseframe:[80,80],triangleframe:[100,90],polygonframe:[100,90],commandbutton:[120,36],navigationbutton:[120,36],incrementcommandbutton:[120,36],circularcommandbutton:[70,70],togglebutton:[120,36],valuecommand:[180,34],selectioncommand:[170,34],knobcontrol:[110,110],slidercontrol:[200,40],verticalslidercontrol:[40,200],image:[140,100],digitalimage:[100,100],digitalanimation:[100,100],barchart:[300,190],linechart:[300,190],areachart:[300,190],piechart:[210,190]};
 const FONTS=['Segoe UI','Arial','Helvetica','Verdana','Tahoma','Times New Roman','Georgia','Courier New','Consolas','Calibri'];
 const sum=a=>a.reduce((x,y)=>x+y,0),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -2003,7 +2003,9 @@ const b642ab=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 try{ensureNoImageResource()}catch(e){}
 const moveNodes=mv=>mv.forEach(o=>{const n=page.querySelector(`.el[data-uid="${o.x.uid}"]`);if(n){n.style.left=o.x.x+'px';n.style.top=o.x.y+'px'}});
 // ---- points ----
-const ptParse=s=>{if(s&&typeof s=='object'){return(Array.isArray(s)?s:[s]).filter(x=>x&&x.name).map(x=>({name:String(x.name),type:String(x.type||'AI')}))}const o=[];String(s||'').replace(/<Property\s+name="([^"]*)"\s+type="([^"]*)"\s*\/?>/g,(m,n,t)=>{o.push({name:n.replace(/&quot;/g,'"'),type:t})});return o};
+const ptParseRaw=s=>{if(s&&typeof s=='object'){return(Array.isArray(s)?s:[s]).filter(x=>x&&x.name).map(x=>({name:String(x.name),type:String(x.type||'AI')}))}const o=[];String(s||'').replace(/<Property\s+name="([^"]*)"\s+type="([^"]*)"\s*\/?>/g,(m,n,t)=>{o.push({name:n.replace(/&quot;/g,'"'),type:t})});return o};
+/* Preview: points that are NOT in the selected Object Type are ignored (cell behaves as unbound). Console/unmapped-warning code uses ptParseRaw. */
+const ptParse=s=>{const o=ptParseRaw(s);return preview&&window.pvInTpl?o.filter(window.pvInTpl):o};
 const ptStr=l=>l.map(p=>`<Property name="${String(p.name).replace(/"/g,'&quot;')}" type="${p.type}" />`).join('');
 const ptLabel=s=>{const l=ptParse(s);return!l.length?'':l.length==1?`${l[0].name} (${l[0].type})`:`${l.length} points`};
 const isDig=t=>/^D|^Binary/.test(t||'');
@@ -2318,7 +2320,7 @@ function chartSeries(p){const s=Array.isArray(p.series)&&p.series.length?p.serie
    - Bar (all series "bar"): one bar per mapped point = its current value
    - Pie: one slice per mapped point = its current value
    - No point mapped yet: faint sample shape so a new chart is not blank */
-function serVals(q,n){const pt=q&&q.pt;if(!pt)return null;const t=SIM.tick,o=[];
+function serVals(q,n){const pt=q&&q.pt;if(!pt||(preview&&window.pvInTpl&&!window.pvInTpl(pt)))return null;const t=SIM.tick,o=[];
  try{for(let j=n-1;j>=0;j--){SIM.tick=t-j;let v=simValue(pt);v=typeof v==='number'?v:parseFloat(v);o.push(Number.isFinite(v)?v:null)}}finally{SIM.tick=t}return o}
 function fmtV(v,q){if(v==null)return'';const pt=q&&q.pt;if(pt&&isDig(pt.type))return v?'On':'Off';const u=window.pvUnit&&pt?window.pvUnit(pt.name):'';return(Math.abs(v)>=100?Math.round(v):+(+v).toFixed(1))+(u?' '+u:'')}
 function chart(e,p,kind){const w=e.w,h=e.h,bg=p.background||'#fff',ax=p['axis-color']||'#374151',ser=chartSeries(p),leg=p['legend-visibility']||'Inline';
@@ -4162,9 +4164,10 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
    else if(dt&&NDT.is(dt)){const m=NDT.open(dt);if(m){const c=NDT.count(m);for(let i=0;i<c;i++){const v=NDT.stateValue(m,'v'+i);if(v!=='')set.add(String(v))}}}}catch(x){__dbg(x)}
   return[...set]}
  const tplSet=()=>{const T=curTemplate();return T?new Set(T.points.map(p=>String(p.name).trim().toLowerCase())):null};
+ window.pvInTpl=pt=>{const N=tplSet();return !N||!pt||N.has(String(pt.name).trim().toLowerCase())};
  function collect(){const m=new Map();
   const add=(pt,e)=>{if(!pt||!pt.name)return;let o=m.get(pt.name);if(!o){o={name:pt.name,type:pt.type||'AI',states:new Set(),cells:0};m.set(pt.name,o)}o.cells++;if(e)cellStates(e).forEach(x=>o.states.add(x))};
-  S.els.forEach(e=>{ptParse(e.p.property).forEach((pt,i)=>add(pt,i==0?e:null));
+  S.els.forEach(e=>{ptParseRaw(e.p.property).forEach((pt,i)=>add(pt,i==0?e:null));
    if(Array.isArray(e.p.tcells))e.p.tcells.forEach(r=>r.forEach(c=>c&&c.pt&&add(c.pt)));
    if(Array.isArray(e.p.series))e.p.series.forEach(s=>s&&s.pt&&add(s.pt))});
   return[...m.values()]}
@@ -4192,11 +4195,11 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
  const _ss=simState,_sn=simNum,_ct=cellText;
  simState=function(e){if(preview){const pt=ptParse(e.p.property)[0],q=pt&&PV[pt.name];if(q&&q.manual&&isDig(pt.type))return String(simValue(pt));/* multistate / analog / text points: pick the State/Overrides entry whose value equals the live value */if(q&&pt&&!isDig(pt.type)&&(q.manual||SIM.running)){const v=simValue(pt),sts=dtStates(e.p.digitaltransform);if(sts.length){const hit=[String(v),String(Math.round(+v))].find(x=>sts.includes(x));if(hit)return hit}}}return _ss(e)};
  simNum=function(e,p){if(preview){const pt=ptParse(p.property)[0],q=pt&&PV[pt.name];if(q&&!isDig(pt.type)&&!isTxt(pt.type))return +simValue(pt)}return _sn(e,p)};
- cellText=function(e,r,c,cell){if(preview&&cell&&cell.pt){const q=PV[cell.pt.name];if(q&&(q.manual||SIM.running||!isDig(cell.pt.type)))return String(fmtSim(cell.pt))}return _ct(e,r,c,cell)};
+ cellText=function(e,r,c,cell){if(preview&&cell&&cell.pt&&window.pvInTpl&&!window.pvInTpl(cell.pt))return'\u2014';if(preview&&cell&&cell.pt){const q=PV[cell.pt.name];if(q&&(q.manual||SIM.running||!isDig(cell.pt.type)))return String(fmtSim(cell.pt))}return _ct(e,r,c,cell)};
  const _sv=simValue;
  simValue=function(pt){const q=pt&&PV[pt.name];
   if(pt&&isTxt(pt.type)){if(q&&q.manual&&q.value!==undefined&&q.value!=='')return String(q.value);const st=q&&q.states&&q.states.length?q.states:TXT;return st[((Math.floor((SIM.tick+hashS(pt.name))/4)%st.length)+st.length)%st.length]}
-  if(!q)return _sv(pt);
+  if(!q)return(preview&&window.pvInTpl&&!window.pvInTpl(pt))?0:_sv(pt);
   if(q.manual&&q.value!==undefined&&q.value!=='')return Number.isFinite(+q.value)?+q.value:q.value;
   const h=hashS(pt.name),t=SIM.tick;
   if(isDig(pt.type)){const st=q.states.length?q.states:['0','1'],v=st[((Math.floor((t+h)/4)%st.length)+st.length)%st.length];return Number.isFinite(+v)?+v:v}
@@ -4312,7 +4315,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
  const tcss=document.createElement('style');tcss.textContent='#pvtip{position:fixed;display:none;z-index:12;pointer-events:none;max-width:340px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(2,6,23,.3);padding:6px 9px;font:12px/1.4 system-ui,Segoe UI,sans-serif}#pvtip .h{font-weight:700;margin-bottom:3px}#pvtip .r{display:flex;gap:8px;align-items:baseline;justify-content:space-between}#pvtip .r b{font:600 12px ui-monospace,Menlo,monospace}#pvtip .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}#pvtip .o{color:var(--mute)}#pvtip .w{font-size:10px;font-weight:600;color:#b45309;margin:-1px 0 3px 0}:root[data-theme=dark] #pvtip .w{color:#fbbf24}.el.unm{outline:2px dashed #f59e0b!important;outline-offset:1px}.el.unm::after{content:"⚠";position:absolute;right:-7px;top:-9px;width:16px;height:16px;line-height:16px;text-align:center;font-size:10px;font-weight:700;color:#fff;background:#f59e0b;border-radius:50%;box-shadow:0 1px 3px #0005;pointer-events:none;z-index:4}#pvtip .t{font-size:9px;font-weight:700;color:#fff;background:#0284c7;border-radius:4px;padding:0 4px;margin-right:5px}#pvtip .t.d{background:#7c3aed}';document.head.appendChild(tcss);
  let tipUid=null,tipX=0,tipY=0,tipR=-1,tipC=-1;
  function cellPoints(e){const out=[],add=pt=>{if(pt&&pt.name&&!out.some(o=>o.name===pt.name))out.push({name:String(pt.name),type:String(pt.type||'AI')})};
-  try{ptParse(e.p.property).forEach(add);if(Array.isArray(e.p.tcells))e.p.tcells.forEach(r=>(r||[]).forEach(c=>c&&c.pt&&add(c.pt)));if(Array.isArray(e.p.series))e.p.series.forEach(x=>x&&x.pt&&add(x.pt))}catch(x){__dbg(x)}
+  try{ptParseRaw(e.p.property).forEach(add);if(Array.isArray(e.p.tcells))e.p.tcells.forEach(r=>(r||[]).forEach(c=>c&&c.pt&&add(c.pt)));if(Array.isArray(e.p.series))e.p.series.forEach(x=>x&&x.pt&&add(x.pt))}catch(x){__dbg(x)}
   return out}
  function unmapped(e){const N=tplSet();if(!N)return[];return cellPoints(e).filter(pt=>!N.has(pt.name.trim().toLowerCase()))}
  function markUnm(){page.querySelectorAll('.el.unm').forEach(n=>n.classList.remove('unm'));if(!preview||!tplSet())return;page.querySelectorAll('.el').forEach(n=>{const e=byUid(n.dataset.uid);if(e&&unmapped(e).length)n.classList.add('unm')})}
