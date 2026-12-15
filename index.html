@@ -1076,6 +1076,7 @@ label:has(>input[type=checkbox]){cursor:pointer}
 </Styles>
 </script>
 <script type="text/xml" id="x-ver"><version id='1.42'>
+<description id='1.57' date='2026-12-15'>State/Overrides: cells with editor-made states now have a No Data State block (Text / Font Color / Blinking ... the cell's state properties). It is saved to .rtpage as a native &lt;NoData&gt; element and to JSON as "nodata", and re-opens in the editor after import. Preview Console: new No data toggle per point to test the No Data State.</description>
 <description id='1.56' date='2026-12-14'>Image / Image Switch / Animation cells with image set to None are now fully transparent (no grey placeholder box or text). Fix: typing a Boundary Value in the Analog State Editor (Image Switch etc. bound to an analog point) overwrote the whole State/Overrides table with that number (e.g. "18") and the panel then showed "Could not parse this state table". Files already damaged this way load again as an empty state table.</description>
 <description id='1.55' date='2026-12-14'>Preview: State/Overrides of Image Switch etc. now also follow multistate/analog/text points (value matched to the state value). Fix: image pickers (Browse/Upload/Remove) inside State/Overrides of Image Switch now write to the state instead of the cell's default image. Fix: thumbnail always a valid 320x200 PNG; image resources checked on save/upload and unsupported formats converted to PNG (WIC error in desktop tool).</description>
 <description id='1.42' date='2026-12-14'>State/Overrides for ANALOG points: when a cell (Image Switch, Animation, State Text, multistate shapes) is bound to an analog point, the State/Overrides box becomes an Analog State Editor: Add Boundary, a block per value range (Value &lt; b1, b1 &lt; Value &lt; b2, ... Value &gt; bN) each with the cell's state properties (Text / Font Color / Blinking, Image, Playback Speed / Stop Frame ...), editable boundary values (kept sorted), delete boundary, and a No data state. Preview picks the range from the live/simulated point value. Saved to .rtpage as native DigitalTransform XML and to JSON as {type,boundaries,values,default,nodata}.</description>
@@ -1349,18 +1350,33 @@ const NDT=(function(){
   names.forEach(nm=>{if(!nm)return;const raw=getRaw(m,key,nm);if(raw==='')return;let v=raw;try{v=convIn(e.type,nm,'',raw)}catch(x){__dbg(x)}o[nm]=v});return o}
  function analogOverrides(e,m){if(!preview)return null;const pt=ptParse(e.p.property)[0];let v=simValue(pt);v=typeof v==='number'?v:parseFloat(v);return propsOfKey(e,m,Number.isFinite(v)?pickKey(m,v):'nodata')}
  function toAnalog(e,n){if(Array.isArray(e.p[n])&&!e.p[n].length){e.p[n]={type:ANALOG_TYPE,boundaries:[],values:[],default:{properties:[],value:''},nodata:{properties:[],value:''}};return true}return false}
- function toXml(o){const q=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const props=st=>((st&&st.properties)||[]).map(p=>`<Property name="${q(p.name)}"${p.type?` type="${q(p.type)}"`:''}><Value>${q(p.value)}</Value></Property>`).join('');
+ function toXml(o,e){const q=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  /* v1.58: written in the NATIVE desktop-tool layout (indented; <Boundaries/>, <Values>, <NoData>, <Default> always present; every <Property> carries type/name/label/metatype/required) so the desktop RTE can open State/Overrides. */
+  let subs=[];try{if(e){const dp=propsOf(e.type).find(x=>x.name==='digitaltransform');subs=((dp&&dp.sub)||[]).filter(x=>x.kind=='prop')}}catch(_e){}
+  const def=n=>subs.find(s=>s.name===n);
+  const props=(st,ind)=>((st&&st.properties)||[]).map(p=>{const d=def(p.name),ty=p.type||(d&&d.type)||'';return `${ind}<Property type="${q(ty)}" name="${q(p.name)}" label="${q(d?d.label:'')}" metatype="${d?'cell':''}" required="false">\n${ind}  <Value>${q(p.value)}</Value>\n${ind}</Property>`}).join('\n');
   const attrs=st=>Object.entries(st||{}).filter(([k,v])=>k!=='properties'&&(v===null||typeof v!=='object')).map(([k,v])=>` ${k}="${q(v)}"`).join('');
-  const stEl=st=>`<State value="${q(st&&st.value!=null?st.value:'')}"${attrs(Object.fromEntries(Object.entries(st||{}).filter(([k])=>k!=='value')))}>${props(st)}</State>`;
-  let x=`<DigitalTransform type="${q(o.type||'VALUE')}">`;const bs=o.boundaries||[];
-  if(bs.length)x+='<Boundaries>'+bs.map(b=>`<Boundary${attrs(b)}>${props(b)}</Boundary>`).join('')+'</Boundaries>';
-  x+='<Values>'+(o.values||[]).map(stEl).join('')+'</Values>';if(o.default)x+='<Default>'+stEl(o.default)+'</Default>';if(o.nodata)x+='<NoData>'+stEl(o.nodata)+'</NoData>';return x+'</DigitalTransform>'}
- return{is,open,type,count,stateValue,getRaw,boundaries,edit,ser,bCount,bVal,bSetVal,bAdd,bDel,bSort,pickKey,toAnalog,toXml,
+  const stEl=(st,ind)=>{const a=attrs(Object.fromEntries(Object.entries(st||{}).filter(([k])=>k!=='value'))),ps=props(st,ind+'  '),op=`${ind}<State value="${q(st&&st.value!=null?st.value:'')}"${a}`;return ps?`${op}>\n${ps}\n${ind}</State>`:`${op} />`};
+  const bs=o.boundaries||[],vs=o.values||[],blank={value:'',properties:[]};
+  let x=`<DigitalTransform type="${q(o.type||'VALUE')}">\n`;
+  x+=bs.length?'  <Boundaries>\n'+bs.map(b=>{const ps=props(b,'      '),op=`    <Boundary${attrs(b)}`;return ps?`${op}>\n${ps}\n    </Boundary>`:`${op} />`}).join('\n')+'\n  </Boundaries>\n':'  <Boundaries />\n';
+  x+=vs.length?'  <Values>\n'+vs.map(s=>stEl(s,'    ')).join('\n')+'\n  </Values>\n':'  <Values />\n';
+  x+='  <NoData>\n'+stEl(o.nodata||blank,'    ')+'\n  </NoData>\n';
+  x+='  <Default>\n'+stEl(o.default||blank,'    ')+'\n  </Default>\n';
+  return x+'</DigitalTransform>'}
+ /* v1.58: turn an imported / older compact state table into the native layout (tables that already are native are returned untouched) */
+ function fromDom(root){const st=el=>({value:el.getAttribute('value')||'',properties:kids(el,'Property').map(pe=>{const o={name:pe.getAttribute('name')},v=first(pe,'Value');o.value=v?v.textContent:(pe.getAttribute('value')||'');const t=pe.getAttribute('type');if(t)o.type=t;return o})});
+  const o={type:root.getAttribute('type')||'VALUE',boundaries:[],values:[]},b=first(root,'Boundaries'),v=first(root,'Values'),d=first(root,'Default'),n=first(root,'NoData');
+  if(b)o.boundaries=kids(b).map(x=>{const r={};[...x.attributes].forEach(a=>r[a.name]=a.value);const ps=st(x).properties;if(ps.length)r.properties=ps;return r});
+  if(v)o.values=kids(v,'State').map(st);const d1=d&&first(d,'State'),n1=n&&first(n,'State');if(d1)o.default=st(d1);if(n1)o.nodata=st(n1);return o}
+ function native(s,e){if(typeof s!=='string')return s;const t=normXml(s);if(!/^<DigitalTransform/i.test(t))return s;
+  const ok=/<Boundaries/.test(t)&&/<Default>/.test(t)&&/<NoData>/.test(t)&&!/<State(?![^>]*\svalue=)/.test(t)&&(!/<Property[\s>]/.test(t)||/\slabel=/.test(t)&&/\smetatype=/.test(t));
+  if(ok)return s;try{const m=open(t);if(!m||!m.xml)return s;return toXml(fromDom(m.root),e)}catch(x){__dbg(x);return s}}
+ return{is,open,type,count,native,stateValue,getRaw,boundaries,edit,ser,bCount,bVal,bSetVal,bAdd,bDel,bSort,pickKey,toAnalog,toXml,
   setDS(e,n,ds,dn,v,ptype){v=v==null?'':String(v);return edit(e,n,m=>{if(dn==='__value')setStateValue(m,ds,v);else if(dn.indexOf('__b:')===0){const p=dn.slice(4).split(':');setBoundary(m,+p[0],p[1],v)}else setRaw(m,ds,dn,v,ptype)})},
   act(e,n,a,i){return edit(e,n,m=>{if(a==='stadd')add(m);else del(m,i)})},
   // properties of the state matching 'st' (or the Default state) as {name:value}, typed like imported cell properties
-  overrides(e,st){const m=open(e.p.digitaltransform);if(!m)return null;if(count(m)===0&&isAnalogPoint(ptParse(e.p.property)[0]))return analogOverrides(e,m);let key=null;const c=count(m);
+  overrides(e,st,nd){const m=open(e.p.digitaltransform);if(!m)return null;if(nd)return propsOfKey(e,m,'nodata');if(count(m)===0&&isAnalogPoint(ptParse(e.p.property)[0]))return analogOverrides(e,m);let key=null;const c=count(m);
    for(let i=0;i<c;i++)if(stateValue(m,'v'+i)===String(st)){key='v'+i;break}
    if(!key&&stateOf(m,'default',false))key='default';if(!key)return null;
    const stt=stateOf(m,key,false),names=m.xml?kids(stt,'Property').map(p=>p.getAttribute('name')):(stt.properties||[]).map(p=>p.name),o={};
@@ -1377,13 +1393,13 @@ function ndtUI(e,pr,n,dis,v){
  for(let i=0;i<c;i++)h+=`<div class="sub"><div class="f"><label>State value</label><span class="cw"><input type="text" ${A('v'+i,'__value')} value="${esc(NDT.stateValue(m,'v'+i))}"${dis}><button class="b mini" data-act="stdel" data-n="${esc(n)}" data-i="${i}"${dis}>×</button></span></div>${props('v'+i)}</div>`;
  h+=`<button class="b mini" data-act="stadd" data-n="${esc(n)}"${dis}>+ Add state</button>`;
  h+=`<div class="sub" style="margin-top:8px"><div class="sec" style="margin:0 0 4px">Default (no matching state)</div>${props('default')||'<div style="color:var(--mute);font-size:12px">No editable properties.</div>'}</div>`;
- h+=`<div class="sub"><div class="sec" style="margin:0 0 4px">No data</div>${props('nodata')||'<div style="color:var(--mute);font-size:12px">No editable properties.</div>'}</div></div>`;
+ h+=`<div class="sub"><div class="sec" style="margin:0 0 4px">No Data State</div>${props('nodata')||'<div style="color:var(--mute);font-size:12px">No editable properties.</div>'}</div></div>`;
  return h}
 function tlText(e,p){if(preview&&!p.is_label){const pt=ptParse(p.property)[0];if(pt){const v=simValue(pt);let t;
   if(isDig(pt.type))t=(v==1&&v!=='')?'On':(v==0&&v!=='')?'Off':String(v);else if(typeof v==='number')t=v.toFixed(1);else t=String(v);
   if(isOn(p.has_units)&&typeof v==='number'&&!isDig(pt.type)){const u=p.units||(window.pvUnit?window.pvUnit(pt.name):'');if(u)t+=' '+u}return t}}return p.text||p.nodatatext||''}
 const INHERIT_PROPS=new Set(['default_image']); // state fields left empty follow the cell's own value
-function eff(e){const p={...e.p},st=simState(e),dt=Array.isArray(p.digitaltransform)?p.digitaltransform:[],o=preview?dt.find(s=>String(s.state)==String(st)):undefined;let ov=null;/* State / Overrides data is applied in Preview only; the design canvas shows the cell's own properties */if(o){Object.assign(p,o);INHERIT_PROPS.forEach(k=>{if(k in o&&(o[k]===''||o[k]==null))p[k]=e.p[k]})}else if(preview&&NDT.is(p.digitaltransform)){try{ov=NDT.overrides(e,st)}catch(x){__dbg(x)}if(ov)Object.assign(p,ov)}p._st=String(st);p._has=!!o||!!ov;
+function eff(e){const p={...e.p},st=simState(e),dt=Array.isArray(p.digitaltransform)?p.digitaltransform:[],nd=!!(preview&&window.pvNoData&&window.pvNoData(ptParse(e.p.property)[0])),o=preview?(nd?(()=>{const x=dt.find(s=>s&&s._nodata);if(!x)return undefined;const r={};Object.entries(x).forEach(([k,v])=>{if(k!=='_nodata'&&k!=='state'&&v!==''&&v!==undefined&&v!==null)r[k]=v});return Object.keys(r).length?r:undefined})():dt.find(s=>s&&!s._nodata&&String(s.state)==String(st))):undefined;let ov=null;/* State / Overrides data is applied in Preview only; the design canvas shows the cell's own properties */if(o){Object.assign(p,o);INHERIT_PROPS.forEach(k=>{if(k in o&&(o[k]===''||o[k]==null))p[k]=e.p[k]})}else if(preview&&NDT.is(p.digitaltransform)){try{ov=NDT.overrides(e,st,nd)}catch(x){__dbg(x)}if(ov)Object.assign(p,ov)}p._st=String(st);p._has=!!o||!!ov;
  // Design view always shows the cell's own image (what the Image box edits); state images apply in Preview only
  if(!preview&&(e.type==='image'||e.type==='digitalimage'||e.type==='digitalanimation'))p.default_image=e.p.default_image;
  return p}
@@ -1719,7 +1735,7 @@ function pInput(e,pr,val,attrs,dis){const n=pr.name,v=val,t=pr.type,a=`${attrs}`
  case'fontstyle':return`<div class="fsrow">${['B','I','U'].map(s=>`<label class="fsopt" title="${{B:'Bold',I:'Italic',U:'Underline'}[s]}"><input type="checkbox" ${a} data-fs="${s}" ${(v||'').includes(s)?'checked':''}${dis}><span style="${{B:'font-weight:700',I:'font-style:italic',U:'text-decoration:underline'}[s]}">${s}</span></label>`).join('')}</div>`;
  case'resource/image':case'resource/animation':{const emb=typeof v=='string'&&v.startsWith('data:');return`<div>${v?`<img class="thumb" src="${esc(v)}"> `:''}<input type="text" ${a} value="${emb?'(embedded file)':esc(v??'')}" ${emb?'readonly':''} placeholder="URL or Browse…" style="width:100%;margin:3px 0"${dis}><label class="b mini">Browse<input type="file" hidden accept="image/*" data-file="${esc(n)}"${dis}></label> <button class="b mini" data-act="clrfile" data-n="${esc(n)}"${dis}>Clear</button></div>`}
  case'label_value_list':{const L=itemsOf(v);return`<div>${L.map((it,i)=>{const[lk,vk]=itemKeys(it);return`<div class="cw" style="margin:2px 0"><input type="text" data-li="${i}" data-lk="${esc(lk)}" data-n="${esc(n)}" value="${esc(it[lk]??'')}" placeholder="${esc(lk=='label'?'Label':lk)}"${dis}><input type="text" data-li="${i}" data-lk="${esc(vk)}" data-n="${esc(n)}" value="${esc(it[vk]??'')}" placeholder="${esc(vk=='value'?'Value':vk)}"${dis}><button class="b mini" title="Move up" data-act="lvup" data-n="${esc(n)}" data-i="${i}"${dis}>▲</button><button class="b mini" title="Move down" data-act="lvdn" data-n="${esc(n)}" data-i="${i}"${dis}>▼</button><button class="b mini" title="Delete" data-act="lvdel" data-n="${esc(n)}" data-i="${i}"${dis}>×</button></div>`}).join('')}<button class="b mini" data-act="lvadd" data-n="${esc(n)}"${dis}>+ Add item</button></div>`}
- case'digitaltransform':if(v&&!Array.isArray(v)){const u=ndtUI(e,pr,n,dis,v);return u||`<div style="color:var(--mute);font-size:12px">Could not parse this state table. It is preserved unchanged on export. Raw value (read-only):</div><textarea readonly rows="6" style="width:100%;font:11px ui-monospace,monospace">${esc(typeof v==='string'?v.slice(0,4000):JSON.stringify(v,null,1).slice(0,4000))}</textarea>`}return`<div>${(Array.isArray(v)?v:[]).map((s,i)=>`<div class="sub"><div class="f"><label>State value</label><span class="cw"><input type="text" data-ds="${i}" data-dn="state" data-n="${esc(n)}" value="${esc(s.state)}"${dis}><button class="b mini" data-act="stdel" data-n="${esc(n)}" data-i="${i}"${dis}>×</button></span></div>${(pr.sub||[]).filter(x=>x.kind=='prop').map(sp=>`<div class="f"><label>${esc(sp.label)}</label>${pInput(e,sp,s[sp.name],`data-ds="${i}" data-dn="${esc(sp.name)}" data-n="${esc(n)}"`,dis)}</div>`).join('')}</div>`).join('')}<button class="b mini" data-act="stadd" data-n="${esc(n)}"${dis}>+ Add state</button></div>`;
+ case'digitaltransform':if(v&&!Array.isArray(v)){const u=ndtUI(e,pr,n,dis,v);return u||`<div style="color:var(--mute);font-size:12px">Could not parse this state table. It is preserved unchanged on export. Raw value (read-only):</div><textarea readonly rows="6" style="width:100%;font:11px ui-monospace,monospace">${esc(typeof v==='string'?v.slice(0,4000):JSON.stringify(v,null,1).slice(0,4000))}</textarea>`}return`<div>${(Array.isArray(v)?v:[]).map((s,i)=>s&&s._nodata?'':`<div class="sub"><div class="f"><label>State value</label><span class="cw"><input type="text" data-ds="${i}" data-dn="state" data-n="${esc(n)}" value="${esc(s.state)}"${dis}><button class="b mini" data-act="stdel" data-n="${esc(n)}" data-i="${i}"${dis}>×</button></span></div>${(pr.sub||[]).filter(x=>x.kind=='prop').map(sp=>`<div class="f"><label>${esc(sp.label)}</label>${pInput(e,sp,s[sp.name],`data-ds="${i}" data-dn="${esc(sp.name)}" data-n="${esc(n)}"`,dis)}</div>`).join('')}</div>`).join('')}<button class="b mini" data-act="stadd" data-n="${esc(n)}"${dis}>+ Add state</button>${(()=>{const L=Array.isArray(v)?v:[],ni=L.findIndex(x=>x&&x._nodata),nx=ni>=0?L[ni]:{},di=ni>=0?String(ni):'nd';return`<div class="sub" data-ndblock="1" data-n="${esc(n)}" style="margin-top:8px"><div class="sec" style="margin:0 0 4px">No Data State</div>${(pr.sub||[]).filter(x=>x.kind=='prop').map(sp=>`<div class="f"><label>${esc(sp.label)}</label>${pInput(e,sp,nx[sp.name],`data-ds="${di}" data-dn="${esc(sp.name)}" data-n="${esc(n)}"`,dis)}</div>`).join('')}</div>`})()}</div>`;
  case'tablestructure':return tableUI(e);
  default:return`<input type="text" ${a} value="${esc(v??'')}"${t=='property'?' list="pts" placeholder="Point name"':''}${dis}>`}}
 function tableUI(e){const p=e.p,s=RT.tsel&&RT.tedit==e.uid?tr():null,cell=s?p.tcells[RT.tsel.ar][RT.tsel.ac]:null;
@@ -2473,12 +2489,20 @@ function parseLayout(xml){const d=new DOMParser().parseFromString(xml,'text/xml'
   if(type=='table')tblFix(p);
   const cellExtras=Object.fromEntries([...c.attributes].filter(a=>a.name!=='type').map(a=>[a.name,a.value]));
   return{uid:'u'+uidn++,type,x:g.left||0,y:g.top||0,w:g.width||100,h:g.height||60,rot:rot0,locked,p,raw,ov,rawCellExtras:cellExtras}})}
-function dtArr2Obj(a){return{type:'VALUE',boundaries:[],values:a.filter(x=>x&&typeof x==='object').map(x=>({value:toStr(x.state),properties:Object.entries(x).filter(([k,v])=>k!=='state'&&v!==undefined&&v!==null&&v!=='').map(([k,v])=>({name:k,value:toStr(v)}))}))}}
+function dtArr2Obj(a,e){/* FIX: every state always saves ALL its sub-properties (Text / Font Color / Blinking ...), not only the ones the user touched. Untouched ones fall back to the cell's own value, else a default (color #000000, boolean false). */
+ let subs=[];try{if(e){const dp=propsOf(e.type).find(q=>q.name==='digitaltransform');subs=((dp&&dp.sub)||[]).filter(x=>x.kind=='prop')}}catch(_e){}
+ const full=x=>{const o={...x};subs.forEach(sp=>{const n=sp.name;if(o[n]!==undefined&&o[n]!==null&&o[n]!=='')return;if(INHERIT_PROPS.has(n))return;
+   const own=e&&e.p?e.p[n]:undefined;
+   if(own!==undefined&&own!==null&&own!=='')o[n]=own;
+   else if(sp.type==='boolean')o[n]=false;
+   else if(sp.type==='color'&&/fontcolor$/.test(n))o[n]='#000000'});return o};
+ const pr=x=>Object.entries(full(x)).filter(([k,v])=>k!=='state'&&k!=='_nodata'&&v!==undefined&&v!==null&&v!=='').map(([k,v])=>({name:k,value:toStr(v)})),L=a.filter(x=>x&&typeof x==='object'),nd=L.find(x=>x._nodata),o={type:'VALUE',boundaries:[],values:L.filter(x=>!x._nodata).map(x=>({value:toStr(x.state),properties:pr(x)}))};if(nd){const p=pr(nd);if(p.length)o.nodata={value:'',properties:p}}return o}
 function valStr(e,name,ox,oy){switch(name){case'left':return toStr(e.x+ox);case'top':return toStr(e.y+oy);case'width':return toStr(e.w);case'height':return toStr(e.h);case'__rte_locked__':return e.locked?'true':'false';case'rotation':return toStr(e.rot||0);case'id':return e.p.id||''}
  const p=e.p;if(/chart$/.test(e.type)&&Array.isArray(p.series)){const s=p.series,m=/^(bar-color|legend-title|bar-type)-(\d)$/.exec(name);if(name=='property')return ptStr(s.map(x=>x.pt).filter(Boolean));if(m){const x=s[+m[2]-1];if(!x)return'';return m[1]=='bar-color'?x.color||'':m[1]=='legend-title'?x.legend||'':x.type||''}}if(name=='item_list'&&Array.isArray(p.item_list)){const q=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');return'<Items>'+p.item_list.map(it=>'<Item'+Object.entries(it||{}).map(([k,x])=>' '+k+'="'+q(x==null?'':x)+'"').join('')+' />').join('')+'</Items>'}
- if(name==='digitaltransform'&&p[name]&&typeof p[name]==='object'&&!Array.isArray(p[name]))return NDT.toXml(p[name]);
+ if(name==='digitaltransform'&&p[name]&&typeof p[name]==='object'&&!Array.isArray(p[name]))return NDT.toXml(p[name],e);
+ if(name==='digitaltransform'&&typeof p[name]==='string'&&p[name].trim())return NDT.native(p[name],e);
  /* editor-defined states (array of {state, prop:value...}) are written as a native <DigitalTransform> table so State/Overrides survive save/export/re-import */
- if(name==='digitaltransform'&&Array.isArray(p[name])&&p[name].length)return NDT.toXml(dtArr2Obj(p[name]));
+ if(name==='digitaltransform'&&Array.isArray(p[name])&&p[name].length){const o=dtArr2Obj(p[name],e);return(o.values.length||o.nodata)?NDT.toXml(o,e):''}
  return toStr(p[name])}
 const geoNames=['left','top','width','height'];
 function buildLayout(){const ox=S.page.ox||0,oy=S.page.oy||0,out=['<Cells>'];
@@ -3630,7 +3654,7 @@ renderObjBar();startup();
      else if(pr.name==='item_list'&&s.startsWith('<')){const o=itemsFromXml(s);if(o){v=o;structured=true}}
      else if(pr.name==='property'&&s.startsWith('<')){const o=pointFromXml(s);if(o){v=o;structured=true}}
      else if(pr.name==='property'&&s===''){v=undefined}
-    }else if(pr.name==='digitaltransform'&&Array.isArray(v)&&v.length){v=dtArr2Obj(v);structured=true}
+    }else if(pr.name==='digitaltransform'&&Array.isArray(v)&&v.length){v=dtArr2Obj(v,e);if(!v.values.length&&!v.nodata)v=[];structured=true}
     else if(v!==null&&typeof v==='object'){structured=true}
     else{
      const o=orig.get(pr.name);
@@ -4183,6 +4207,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
    else if(dt&&NDT.is(dt)){const m=NDT.open(dt);if(m){const c=NDT.count(m);for(let i=0;i<c;i++){const v=NDT.stateValue(m,'v'+i);if(v!=='')set.add(String(v))}}}}catch(x){__dbg(x)}
   return[...set]}
  const tplSet=()=>{const T=curTemplate();return T?new Set(T.points.map(p=>String(p.name).trim().toLowerCase())):null};
+ window.pvNoData=pt=>!!(pt&&PV[pt.name]&&PV[pt.name].nodata);
  window.pvInTpl=pt=>{const N=tplSet();return !N||!pt||N.has(String(pt.name).trim().toLowerCase())};
  function collect(){const m=new Map();
   const add=(pt,e)=>{if(!pt||!pt.name)return;let o=m.get(pt.name);if(!o){o={name:pt.name,type:pt.type||'AI',states:new Set(),cells:0};m.set(pt.name,o)}o.cells++;if(e)cellStates(e).forEach(x=>o.states.add(x))};
@@ -4202,7 +4227,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
  function build(list,ai){Object.keys(PV).forEach(k=>{if(!list.some(p=>p.name===k))delete PV[k]});
   list.forEach(p=>{const old=PV[p.name]||{},h=heur(p),a=ai&&ai[p.name]||{},st=[...p.states];if(isDig(p.type)&&!st.length)st.push('0','1');if(isTxt(p.type)){st.length=0;if(Array.isArray(a.samples))a.samples.slice(0,6).forEach(x=>st.push(String(x)))}
    const num=(x,d)=>x!==null&&x!==''&&x!==undefined&&Number.isFinite(+x)?+x:d;let mn=num(a.min,h.min),mx=num(a.max,h.max);if(mx<mn)[mn,mx]=[mx,mn];if(mx===mn)mx=mn+1;
-   PV[p.name]={type:p.type,min:mn,max:mx,unit:isTxt(p.type)?'':(a.unit!=null?String(a.unit):h.unit),states:isTxt(p.type)?st:st.sort((x,y)=>Number.isFinite(+x)&&Number.isFinite(+y)?(+x)-(+y):String(x).localeCompare(String(y))),manual:!!old.manual,value:old.value,ai:!!ai&&!!ai[p.name]}})}
+   PV[p.name]={type:p.type,min:mn,max:mx,unit:isTxt(p.type)?'':(a.unit!=null?String(a.unit):h.unit),states:isTxt(p.type)?st:st.sort((x,y)=>Number.isFinite(+x)&&Number.isFinite(+y)?(+x)-(+y):String(x).localeCompare(String(y))),manual:!!old.manual,nodata:!!old.nodata,value:old.value,ai:!!ai&&!!ai[p.name]}})}
  const TXT=['Normal','Running','Standby'],isTxt=t=>/^(text|string)/i.test(t||'');
  window.pvUnit=n=>(PV[n]||{}).unit||'';
  // value a bound point has right now (manual value or running simulation); undefined while paused/auto so cells keep their own state
@@ -4232,7 +4257,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
   const arr=JSON.parse(txt.slice(txt.indexOf('['),txt.lastIndexOf(']')+1)),o={};arr.forEach(x=>x&&x.name&&(o[x.name]=x));return o}
  // ---------- UI ----------
  const css=document.createElement('style');css.textContent=`
- #pvp{position:fixed;right:14px;bottom:42px;width:372px;max-height:72vh;display:none;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(2,6,23,.28);z-index:8;max-width:calc(100vw - 16px);font:12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+ #pvp{position:fixed;right:14px;bottom:42px;width:372px;max-height:72vh;display:none;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(2,6,23,.28);z-index:17;max-width:calc(100vw - 16px);font:12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
  #pvp.on{display:flex}#pvp *{box-sizing:border-box}
  #pvp .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:move;user-select:none;background:linear-gradient(180deg,var(--hov),var(--panel));border-bottom:1px solid var(--line)}
  #pvp .ttl{font-weight:700;font-size:13px;letter-spacing:.2px;flex:1}#pvp .ttl small{display:block;font-weight:400;color:var(--mute);font-size:11px;letter-spacing:0}
@@ -4283,12 +4308,12 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
    const sld=(!d&&!tx)?`<div class="ctl"><input type="range" data-rng="${en}" min="${q.min}" max="${q.max}" step="${(q.max-q.min)/200}" value="${q.manual&&q.value!==undefined&&Number.isFinite(+q.value)?q.value:(q.min+q.max)/2}"></div>`:'';
    const inp=`<div class="ctl"><input class="vin" ${tx?'type="text"':'type="number" step="any"'} data-in="${en}" placeholder="${tx?'Type a text value':'Type a value'}" value="${esc2(cur)}"><button class="pri" data-set="${en}" title="Apply this value (Enter)">Set</button><button data-autoone="${en}" title="Back to automatic values">Auto</button></div>`;
    const meta=d?'States '+esc2(q.states.join(' · ')):tx?'Text point'+(q.states.length?' · samples '+esc2(q.states.join(', ')):' · samples '+TXT.join(', ')):q.min+' – '+q.max+(q.unit?' '+esc2(q.unit):'');
-   return`<div class="row" data-row="${en}"><div class="top"><span class="bd ${d?'d':tx?'':'a'}">${esc2(q.type)}</span><span class="nm" title="${en}">${en}</span><span class="val${q.manual?' man':''}" data-live="${en}">—</span></div>${seg}${sld}${inp}<div class="mute" style="margin-top:4px">${meta}${q.ai?' · AI range':''}</div></div>`}).join(''):`<div class="empty">${T&&OPT.only?'None of the points on this page belong to the selected object type.':'No data points are bound to cells on this page.'}</div>`}</div>
+   return`<div class="row" data-row="${en}"><div class="top"><span class="bd ${d?'d':tx?'':'a'}">${esc2(q.type)}</span><span class="nm" title="${en}">${en}</span><span class="val${q.manual?' man':''}" data-live="${en}">—</span></div>${seg}${sld}${inp}<div class="ctl"><button data-nd="${en}" title="Simulate a point with no data: the cell shows its No Data State">${q.nodata?'\u2611':'\u2610'} No data</button></div><div class="mute" style="margin-top:4px">${meta}${q.ai?' · AI range':''}</div></div>`}).join(''):`<div class="empty">${T&&OPT.only?'None of the points on this page belong to the selected object type.':'No data points are bound to cells on this page.'}</div>`}</div>
   ${(()=>{const n=S.els.filter(e=>unmapped(e).length).length;return n?`<div class="sec" style="background:rgba(245,158,11,.12);color:#b45309;font-weight:600;border-top:1px solid var(--line)">⚠ ${n} cell${n>1?'s use':' uses'} points not in the selected object type (marked orange on the canvas)</div>`:''})()}<div class="ft"><span id="pv_msg">${list.length} point(s) · ${anyAI?'AI ranges applied':'default ranges'}</span><span>Esc to exit preview</span></div></div>`;
   box.classList.toggle('min',UI.min);applyFilter();live()}
  function applyFilter(){const q=UI.q.trim().toLowerCase();box.querySelectorAll('.row').forEach(r=>r.classList.toggle('hide',(!!q&&!r.dataset.row.toLowerCase().includes(q))||(!!SIM.solo&&r.dataset.row!==SIM.solo)))}
  function live(){const pill=box.querySelector('#pv_pill');if(pill){pill.classList.toggle('live',!!SIM.running);pill.querySelector('b').textContent=SIM.running?'LIVE':'PAUSED'}
-  box.querySelectorAll('[data-live]').forEach(el=>{const n=el.dataset.live,q=PV[n];if(!q)return;const idle=isDig(q.type)&&!q.manual&&!SIM.running;const v=simValue(T0(n));el.textContent=idle?'— idle':fmt(q,v);el.title=idle?'Paused: the cell keeps its own state (click it in Preview to cycle). Press Run or pick a state.':'';el.classList.toggle('man',!!q.manual)})}
+  box.querySelectorAll('[data-live]').forEach(el=>{const n=el.dataset.live,q=PV[n];if(!q)return;const idle=isDig(q.type)&&!q.manual&&!SIM.running;const v=simValue(T0(n));el.textContent=q.nodata?'No data':idle?'— idle':fmt(q,v);el.title=idle?'Paused: the cell keeps its own state (click it in Preview to cycle). Press Run or pick a state.':'';el.classList.toggle('man',!!q.manual)})}
  setInterval(()=>{if(box.classList.contains('on')&&!UI.min)live()},400);
  const msg=t=>{const m=box.querySelector('#pv_msg');if(m)m.textContent=t};
  function refreshList(ai){if(preview&&!curTemplate()){act.prev();return}build(scoped(),ai);render();renderCanvas()}
@@ -4303,11 +4328,12 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
   else if(b.id==='pv_obj')dlgObjType();
   else if(b.id==='pv_ai')runAI();
   else if(b.id==='pv_run'){SIM.on=!SIM.on;simSync();b.textContent=SIM.on?'⏸ Pause':'▶ Run';renderCanvas();live()}
-  else if(b.id==='pv_auto'){Object.values(PV).forEach(q=>{q.manual=false;q.value=undefined});render();renderCanvas()}
+  else if(b.id==='pv_auto'){Object.values(PV).forEach(q=>{q.manual=false;q.nodata=false;q.value=undefined});render();renderCanvas()}
   else if(b.dataset.seg!==undefined){const q=PV[b.dataset.n];if(!q)return;if(b.dataset.seg===''){q.manual=false;q.value=undefined}else{q.manual=true;q.value=b.dataset.seg}
    b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderCanvas();live()}
+  else if(b.dataset.nd!==undefined){const q=PV[b.dataset.nd];if(q){q.nodata=!q.nodata;b.textContent=(q.nodata?'\u2611':'\u2610')+' No data';renderCanvas();live()}}
   else if(b.dataset.set!==undefined)applySet(b.dataset.set,b.closest('.row'))
-  else if(b.dataset.autoone){const q=PV[b.dataset.autoone];if(q){q.manual=false;q.value=undefined;const r=b.closest('.row'),i=r&&r.querySelector('.vin');if(i)i.value='';renderCanvas();live()}}});
+  else if(b.dataset.autoone){const q=PV[b.dataset.autoone];if(q){q.manual=false;q.nodata=false;q.value=undefined;{const nb=b.closest('.row')&&b.closest('.row').querySelector('[data-nd]');if(nb)nb.textContent='\u2610 No data'}const r=b.closest('.row'),i=r&&r.querySelector('.vin');if(i)i.value='';renderCanvas();live()}}});
  function applySet(n,row){const q=PV[n],i=row&&row.querySelector('.vin');if(!q||!i)return;const v=i.value.trim(),tx=isTxt(q.type);
   if(v===''||(!tx&&!Number.isFinite(+v))){i.classList.add('bad');msg(v===''?'Type a value first':'"'+v+'" is not a number');i.focus();return}
   i.classList.remove('bad');q.manual=true;q.value=tx?v:String(+v);
@@ -4465,7 +4491,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
 .an-nd{margin:6px 0;border:1px dashed var(--line);border-radius:6px}.an-nd>summary{cursor:pointer;padding:4px 8px;font-size:12px;color:var(--mute)}.an-empty{font-size:12px;color:var(--mute)}`;
  document.head.appendChild(css);
 
- const isAnalogTable=(e,v)=>{const pt=ptParse(e.p.property)[0];if(!isAnalogPoint(pt))return false;if(Array.isArray(v))return v.length===0;const m=NDT.open(v);return !!m&&NDT.count(m)===0};
+ const isAnalogTable=(e,v)=>{const pt=ptParse(e.p.property)[0];if(!isAnalogPoint(pt))return false;if(Array.isArray(v))return v.every(x=>x&&x._nodata);const m=NDT.open(v);return !!m&&NDT.count(m)===0};
 
  function anUI(e,pr,v,dis){
   const n=pr.name,sub=(pr.sub||[]).filter(x=>x.kind=='prop'),m=Array.isArray(v)?null:NDT.open(v),bc=m?NDT.bCount(m):0;
@@ -4510,6 +4536,20 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
   ensure(tg)},true));
 })();
 
+</script>
+<script id="nodata-state-entry">
+/* v1.57: editor-made State/Overrides get a "No Data State" block. Its entry is created on first edit and kept as {state:'',_nodata:true,...props}; it is saved as <NoData> in .rtpage and "nodata" in JSON. */
+(function(){
+ function ensureND(ev){
+  const t=ev.target;if(!t||!t.closest)return;
+  const blk=t.closest('[data-ndblock]');if(!blk||!blk.querySelector('[data-ds="nd"],[data-pro-img-ds="nd"],[data-x2ds="nd"]'))return;
+  const n=blk.dataset.n;if(!n)return;
+  const main=byUidMain(selEls());let idx=-1;
+  selEls().filter(x=>!x.locked).forEach(x=>{const a=x.p[n];if(!Array.isArray(a))return;let i=a.findIndex(s=>s&&s._nodata);if(i<0){a.push({state:'',_nodata:true});i=a.length-1}if(x===main)idx=i});
+  if(idx<0)return;
+  blk.querySelectorAll('[data-ds],[data-pro-img-ds],[data-x2ds]').forEach(el=>{if(el.dataset.ds==='nd')el.dataset.ds=String(idx);if(el.dataset.proImgDs==='nd')el.dataset.proImgDs=String(idx);if(el.dataset.x2ds==='nd')el.dataset.x2ds=String(idx)})}
+ ['pointerdown','focusin','input','change','click'].forEach(t=>window.addEventListener(t,ensureND,true));
+})();
 </script>
 <script id="cell-list-reorder">
 (function(){
@@ -4557,6 +4597,7 @@ pane.addEventListener('dragend',()=>{drag=null;clear()});
 .pn-rz.on::before,.pn-rz.on::after{transition-delay:0s}
 #pn-badge{position:fixed;z-index:60;pointer-events:none;padding:3px 8px;border-radius:6px;font:600 11px/1.4 system-ui,sans-serif;background:var(--ink,#2b2418);color:var(--panel,#fff);opacity:0;transform:translate(-50%,0);transition:opacity .12s ease;box-shadow:0 2px 8px #0003;font-variant-numeric:tabular-nums}
 #pn-badge.show{opacity:.92}
+#pvp{isolation:isolate}
 body.pn-resizing,body.pn-resizing *{cursor:ew-resize!important;user-select:none!important;-webkit-user-select:none!important}
 @media(prefers-reduced-motion:reduce){.pn-rz::before,.pn-rz::after{transition:none}}
 </style>
