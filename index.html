@@ -1076,6 +1076,7 @@ label:has(>input[type=checkbox]){cursor:pointer}
 </Styles>
 </script>
 <script type="text/xml" id="x-ver"><version id='1.42'>
+<description id='1.59' date='2026-12-15'>Fix: desktop tool error "An item with the same key has already been added" when opening / exporting a saved .rtpage. Before every save/export the editor now removes duplicate keys: duplicate cell IDs are renumbered, duplicate Selection item values and duplicate State/Overrides values are fixed, duplicate &lt;Property name&gt; entries inside a cell are collapsed, and image names that differ only by letter case are not written twice.</description>
 <description id='1.57' date='2026-12-15'>State/Overrides: cells with editor-made states now have a No Data State block (Text / Font Color / Blinking ... the cell's state properties). It is saved to .rtpage as a native &lt;NoData&gt; element and to JSON as "nodata", and re-opens in the editor after import. Preview Console: new No data toggle per point to test the No Data State.</description>
 <description id='1.56' date='2026-12-14'>Image / Image Switch / Animation cells with image set to None are now fully transparent (no grey placeholder box or text). Fix: typing a Boundary Value in the Analog State Editor (Image Switch etc. bound to an analog point) overwrote the whole State/Overrides table with that number (e.g. "18") and the panel then showed "Could not parse this state table". Files already damaged this way load again as an empty state table.</description>
 <description id='1.55' date='2026-12-14'>Preview: State/Overrides of Image Switch etc. now also follow multistate/analog/text points (value matched to the state value). Fix: image pickers (Browse/Upload/Remove) inside State/Overrides of Image Switch now write to the state instead of the cell's default image. Fix: thumbnail always a valid 320x200 PNG; image resources checked on save/upload and unsupported formats converted to PNG (WIC error in desktop tool).</description>
@@ -1867,7 +1868,10 @@ const MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',w
 const extOf=n=>(String(n).split('.').pop()||'').toLowerCase();
 function putSU(r,k,u){const o=r.speedUrls[k];if(o&&o!==u)try{URL.revokeObjectURL(o)}catch(_e){}return r.speedUrls[k]=u}
 function revokeRes(r){if(!r)return;if(r.url)URL.revokeObjectURL(r.url);Object.values(r.speedUrls||{}).forEach(URL.revokeObjectURL)}
-function addRes(kind,name,bytes){const old=RES[kind][name];revokeRes(old);const mime=MIME[extOf(name)]||'application/octet-stream';RES[kind][name]={bytes,mime,url:URL.createObjectURL(new Blob([bytes],{type:mime})),speedUrls:{}}}
+const isNoImageName=n=>/^(__scada_no_image__|no[ _-]?image)\.png$/i.test(String(n||'').trim());
+function addRes(kind,name,bytes){if(kind==='images'&&isNoImageName(name)&&name!==NO_IMAGE_RESOURCE)return;/* page's own no-image variant dropped; built-in 'no image.png' is used */
+if(RES[kind][name]===undefined){const lk=String(name).toLowerCase();for(const k2 in RES[kind])if(k2!==name&&k2.toLowerCase()===lk)return}/* desktop tool keys are case-insensitive: skip case-only duplicates */
+const old=RES[kind][name];revokeRes(old);const mime=MIME[extOf(name)]||'application/octet-stream';RES[kind][name]={bytes,mime,url:URL.createObjectURL(new Blob([bytes],{type:mime})),speedUrls:{}}}
 function clearRes(){for(const k of ['images','animations']){for(const n in RES[k])revokeRes(RES[k][n]);RES[k]={}}try{ensureNoImageResource()}catch(e){}}
 const resUrl=n=>{if(!n)return'';if(/^(data:|https?:|blob:)/.test(n))return n;const r=RES.images[n]||RES.animations[n];return r?r.url:''};
 // GIF frame delays are stored in centiseconds in Graphic Control Extensions.
@@ -2516,6 +2520,7 @@ function buildLayout(){const ox=S.page.ox||0,oy=S.page.oy||0,out=['<Cells>'];
    const attrs=Object.entries(a).filter(([k])=>!['value','__originalValue','__hadValue'].includes(k)).map(([k,v])=>`${k}="${xa(v)}"`).join(' ');
    out.push(`    <Property ${attrs}>`);if(hadValue||(n==='rotation'&&e.rot)||geoNames.includes(n)||n==='__rte_locked__'||n==='id'||e.p&&Object.prototype.hasOwnProperty.call(e.p,n))out.push(`      <Value>${xe(s)}</Value>`);out.push('    </Property>')};
   if(!raw.length){raw=[{...metaOf('id'),type:'',label:'id'},{...metaOf('left'),type:'',label:'left'},{...metaOf('top'),type:'',label:'top'},{...metaOf('width'),label:'Width'},{...metaOf('height'),label:'Height'},{type:'',name:'__rte_locked__',label:'',metatype:'',required:'false'}]}
+  raw=raw.filter((a,i,arr)=>{if(!a||!a.name)return true;for(let j=arr.length-1;j>i;j--)if(arr[j]&&arr[j].name===a.name)return false;return true});/* v1.59: no duplicate <Property name=...> in a cell */
   raw.forEach(emit);
   const keys=Object.keys(e.p).filter(k=>!done.has(k)&&k!=='rotation'&&e.p[k]!==undefined&&e.p[k]!==null);if(e.rot&&!done.has('rotation'))keys.push('rotation');
   if(/chart$/.test(e.type)&&Array.isArray(e.p.series)){['property',1,2,3].forEach(k=>{const names=k=='property'?['property']:['bar-color-'+k,'legend-title-'+k,'bar-type-'+k];names.forEach(n=>{if(!done.has(n)&&(k=='property'||e.p.series[k-1]))keys.push(n)})})}
@@ -2531,9 +2536,55 @@ const isWicImg=b=>b&&b.length>8&&((b[0]==0x89&&b[1]==0x50&&b[2]==0x4E&&b[3]==0x4
 async function toPngBytes(bytes,mime){try{const bm=await createImageBitmap(new Blob([bytes],{type:mime||'image/png'}));const cv=document.createElement('canvas');cv.width=Math.max(1,bm.width);cv.height=Math.max(1,bm.height);cv.getContext('2d').drawImage(bm,0,0);const bl=await new Promise(r=>cv.toBlob(r,'image/png'));return bl?new Uint8Array(await bl.arrayBuffer()):null}catch(e){return null}}
 async function blankPng(w,h){try{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.strokeStyle='#94a3b8';g.strokeRect(.5,.5,w-1,h-1);const bl=await new Promise(r=>cv.toBlob(r,'image/png'));return bl?new Uint8Array(await bl.arrayBuffer()):null}catch(e){return null}}
 async function sanitizeResources(){let fixed=0;for(const k of['images','animations'])for(const n of Object.keys(RES[k])){const r=RES[k][n];if(isWicImg(r.bytes))continue;const p=await toPngBytes(r.bytes,r.mime);if(p){try{revokeRes(r)}catch(e){}RES[k][n]={bytes:p,mime:'image/png',url:URL.createObjectURL(new Blob([p],{type:'image/png'})),speedUrls:{}};fixed++}else console.warn('[save] unreadable image resource:',n)}if(fixed)toast('Converted '+fixed+' image(s) to PNG for compatibility')}
-async function buildRtpage(){ensureNoImageResource();const z=new JSZip();z.file('layout.xml',buildLayout(),{createFolders:false});z.file('configuration.xml',buildConfig(),{createFolders:false});z.file('resources/animations/',new Uint8Array(0),{dir:true,createFolders:false});/* desktop tool layout: only an animations/ folder entry, no 'resources/' or 'resources/images/' entries */
- for(const[k,dir]of[['images','resources/images/'],['animations','resources/animations/']])for(const[n,r]of Object.entries(RES[k]))z.file(dir+n,r.bytes,{createFolders:false});
- await sanitizeResources();z.file('thumbnail.png',(await makeThumb())||(await blankPng(320,200))||b642ab(TINY_PNG),{createFolders:false});for(const[n,b]of Object.entries(ZX.extra))z.file(n,b,{createFolders:false});
+
+/* v1.59: DUPLICATE-KEY GUARD. The desktop tool loads layout.xml into .NET Dictionaries, so any duplicate cell id / item value / state value /
+   resource name makes it fail with "An item with the same key has already been added". Fix them before every save/export. */
+function fixDuplicates(){let n=0;const log=[];
+ /* 1. unique cell IDs */
+ const seen=new Set();
+ S.els.forEach(e=>{const id=e.p.id;if(!id||seen.has(String(id).toLowerCase())){let k=1;while(seen.has((e.type+'_'+k).toLowerCase())||S.els.some(o=>o!==e&&String(o.p.id||'').toLowerCase()===(e.type+'_'+k).toLowerCase()))k++;log.push('cell id "'+(id||'')+'" -> '+e.type+'_'+k);e.p.id=e.type+'_'+k;n++}seen.add(String(e.p.id).toLowerCase())});
+ S.els.forEach(e=>{
+  /* 2. Selection items: unique values */
+  try{if(e.p.item_list!==undefined&&e.p.item_list!==''){const L=itemsOf(e.p.item_list);if(L.length){const all=new Set(L.map(it=>String(it[itemKeys(it)[1]]??'').trim())),used=new Set();let ch=false;
+   L.forEach(it=>{const vk=itemKeys(it)[1],v=String(it[vk]??'').trim();if(used.has(v)){let nv;if(v!==''&&Number.isFinite(+v)){let k=Math.floor(+v)+1;while(all.has(String(k))||used.has(String(k)))k++;nv=String(k)}else{let k=2;while(all.has(v+'_'+k)||used.has(v+'_'+k))k++;nv=v+'_'+k}
+     log.push('"'+e.p.id+'" item value "'+v+'" -> "'+nv+'"');it[vk]=nv;all.add(nv);used.add(nv);ch=true;n++}else used.add(v)});
+   if(ch)itemsStore(e,'item_list',L)}}}catch(x){console.warn('[dupfix] items',x)}
+  /* 3. State/Overrides: unique state values (later duplicates dropped) */
+  try{const dt=e.p.digitaltransform;
+   if(Array.isArray(dt)){const u=new Set();const nl=dt.filter(x=>{if(!x||typeof x!=='object'||x._nodata)return true;const k=String(x.state==null?'':x.state);if(u.has(k)){log.push('"'+e.p.id+'" duplicate state "'+k+'" removed');n++;return false}u.add(k);return true});if(nl.length!==dt.length)e.p.digitaltransform=nl}
+   else if(typeof dt==='string'&&/<DigitalTransform/i.test(dt)){const d=new DOMParser().parseFromString(dt.trim().replace(/^﻿/,''),'text/xml');if(!d.querySelector('parsererror')){let ch=false;
+     [...d.getElementsByTagName('Values')].forEach(vs=>{const u=new Set();[...vs.children].filter(c=>c.tagName==='State').forEach(c=>{const k=c.getAttribute('value')||'';if(u.has(k)){vs.removeChild(c);ch=true;n++;log.push('"'+e.p.id+'" duplicate state "'+k+'" removed')}else u.add(k)})});
+     [...d.getElementsByTagName('Boundaries')].forEach(bs=>{const u=new Set();[...bs.children].forEach(c=>{const k=JSON.stringify([...c.attributes].map(a=>a.name+'='+a.value).sort());if(u.has(k)){bs.removeChild(c);ch=true;n++}else u.add(k)})});
+     if(ch)e.p.digitaltransform=new XMLSerializer().serializeToString(d.documentElement)}}
+   else if(dt&&typeof dt==='object'&&Array.isArray(dt.values)){const u=new Set();const nv=dt.values.filter(x=>{const k=String(x&&x.value!=null?x.value:'');if(u.has(k)){log.push('"'+e.p.id+'" duplicate state "'+k+'" removed');n++;return false}u.add(k);return true});if(nv.length!==dt.values.length)dt.values=nv}
+  }catch(x){console.warn('[dupfix] states',x)}
+ });
+ if(n){console.warn('[dupfix] fixed '+n+' duplicate(s):\n'+log.join('\n'));try{toast('Fixed '+n+' duplicate key(s) before saving: '+log.slice(0,3).join('; ')+(log.length>3?' …':''))}catch(_e){}}
+ return n}
+
+/* v1.60: last-line defence - no duplicate keys anywhere in layout.xml (the desktop tool builds dictionaries from these) */
+function dedupeNativeXml(xml){const removed=[];
+ const kidsOf=el=>[...el.children];
+ function dedupeBy(parent,tag,keyFn,keepLast,label){const seen=new Map();const list=kidsOf(parent).filter(c=>c.tagName===tag);
+  (keepLast?list.slice().reverse():list).forEach(c=>{const k=keyFn(c);if(k===null)return;if(seen.has(k)){parent.removeChild(c);removed.push(label+' "'+k+'"')}else seen.set(k,c)})}
+ function walk(el){let ch=false;
+  dedupeBy(el,'Property',c=>{const n=c.getAttribute('name');return n?n:null},true,'property');
+  if(el.tagName==='Values'||el.tagName==='Default'||el.tagName==='NoData')dedupeBy(el,'State',c=>String(c.getAttribute('value')||''),false,'state');
+  if(el.tagName==='Items')dedupeBy(el,'Item',c=>String(c.getAttribute('value')||'').trim(),false,'item');
+  kidsOf(el).forEach(c=>{
+   if(c.tagName==='Value'&&!c.children.length){const t=c.textContent.trim();
+    if(/^<(DigitalTransform|Items|Property|AnalogTransform|[A-Z][A-Za-z]*)[\s>\/]/.test(t)){
+     const before=removed.length;let d=null;try{d=new DOMParser().parseFromString('<__r>'+t+'</__r>','text/xml')}catch(_e){}
+     if(d&&!d.querySelector('parsererror')){const r=d.documentElement;walk(r);if(removed.length>before){c.textContent=kidsOf(r).map(x=>new XMLSerializer().serializeToString(x)).join('')}}}
+   }else walk(c)});
+  return ch}
+ try{const d=new DOMParser().parseFromString(xml,'text/xml');if(d.querySelector('parsererror'))return{xml,removed};
+  walk(d.documentElement);
+  if(!removed.length)return{xml,removed};
+  return{xml:new XMLSerializer().serializeToString(d.documentElement).replace(/\r?\n/g,'\r\n').replace(/\r\r/g,'\r'),removed}}catch(e){console.warn('[dupfix] xml',e);return{xml,removed}}}
+async function buildRtpage(){ensureNoImageResource();fixDuplicates();const z=new JSZip();const _lay=dedupeNativeXml(buildLayout());if(_lay.removed.length){console.warn('[dupfix] layout.xml duplicates removed:',_lay.removed);try{toast('Removed '+_lay.removed.length+' duplicate key(s): '+_lay.removed.slice(0,3).join(', ')+(_lay.removed.length>3?' …':''))}catch(_e){}}z.file('layout.xml',_lay.xml,{createFolders:false});z.file('configuration.xml',buildConfig(),{createFolders:false});z.file('resources/animations/',new Uint8Array(0),{dir:true,createFolders:false});/* desktop tool layout: only an animations/ folder entry, no 'resources/' or 'resources/images/' entries */
+ const _seenR=new Set();for(const[k,dir]of[['images','resources/images/'],['animations','resources/animations/']]){for(const[n,r]of Object.entries(RES[k])){if(k==='images'&&isNoImageName(n)&&n!==NO_IMAGE_RESOURCE)continue;const lk=n.toLowerCase();if(_seenR.has(lk)){console.warn('[dupfix] resource name differs only by case, skipped:',n);continue}_seenR.add(lk);z.file(dir+n,r.bytes,{createFolders:false})}}
+ await sanitizeResources();z.file('thumbnail.png',(await makeThumb())||(await blankPng(320,200))||b642ab(TINY_PNG),{createFolders:false});{const _have=new Set(Object.keys(z.files).map(x=>x.toLowerCase()));for(const[n,b]of Object.entries(ZX.extra)){const ln=n.toLowerCase();if(_have.has(ln)||/^resources[\/\\]/.test(ln)||ln==='layout.xml'||ln==='configuration.xml'||ln==='thumbnail.png'){console.warn('[dupfix] extra file skipped:',n);continue}_have.add(ln);z.file(n,b,{createFolders:false})}}
  return z.generateAsync({type:'blob',compression:'DEFLATE'})}
 async function getExportDir(){
  if(typeof window.showDirectoryPicker!=='function')return null;
@@ -2598,8 +2649,8 @@ function finishLoad(name,zoom){S.page.grid=true;Object.keys(RAWS).forEach(k=>del
 async function loadRtpage(buf,name){if(typeof JSZip=='undefined')throw new Error('ZIP library not loaded (check connection)');const zip=await JSZip.loadAsync(buf),lay=zip.file('layout.xml');if(!lay)throw new Error('layout.xml not found — is this an .rtpage file?');
  const xml=await lay.async('string');clearRes();window.__resetNativeImport&&window.__resetNativeImport();window.__officialOrigRes=null;ZX.extra={};ZX.thumb=null;ZX.cfg='';
  for(const[path,f]of Object.entries(zip.files)){if(f.dir||path=='layout.xml')continue;const b=await f.async('uint8array');let m;
-  if(path=='configuration.xml')ZX.cfg=new TextDecoder().decode(b);else if(path=='thumbnail.png')ZX.thumb=b;else if(m=/^resources\/images\/(.+)$/.exec(path))addRes('images',m[1],b);else if(m=/^resources\/animations\/(.+)$/.exec(path))addRes('animations',m[1],b);else ZX.extra[path]=b}
- const els=parseLayout(xml);els.forEach(e=>{['x','y'].forEach(k=>{if(!Number.isFinite(e[k]))e[k]=0});if(!(e.w>=0))e.w=100;if(!(e.h>=0))e.h=60;if(!Number.isFinite(e.rot))e.rot=0});let ox=0,oy=0;els.forEach(e=>{ox=Math.min(ox,Math.floor(e.x));oy=Math.min(oy,Math.floor(e.y))});els.forEach(e=>{e.x-=ox;e.y-=oy});
+  if(path=='configuration.xml')ZX.cfg=new TextDecoder().decode(b);else if(path=='thumbnail.png')ZX.thumb=b;else if(m=/^resources\/images\/(.+)$/.exec(path)){if(!isNoImageName(m[1]))addRes('images',m[1],b)}else if(m=/^resources\/animations\/(.+)$/.exec(path))addRes('animations',m[1],b);else ZX.extra[path]=b}
+ const els=parseLayout(xml);els.forEach(e=>{if(e&&e.p)for(const pk of Object.keys(e.p)){const pv=e.p[pk];if(typeof pv==='string'&&isNoImageName(pv)&&pv!==NO_IMAGE_RESOURCE)e.p[pk]=NO_IMAGE_RESOURCE}});els.forEach(e=>{['x','y'].forEach(k=>{if(!Number.isFinite(e[k]))e[k]=0});if(!(e.w>=0))e.w=100;if(!(e.h>=0))e.h=60;if(!Number.isFinite(e.rot))e.rot=0});let ox=0,oy=0;els.forEach(e=>{ox=Math.min(ox,Math.floor(e.x));oy=Math.min(oy,Math.floor(e.y))});els.forEach(e=>{e.x-=ox;e.y-=oy});
  const W=Math.max(1000,Math.ceil(Math.max(0,...els.map(e=>e.x+e.w)))+20),H=Math.max(640,Math.ceil(Math.max(0,...els.map(e=>e.y+e.h)))+20);
  let ot='';try{const cd=new DOMParser().parseFromString(ZX.cfg,'text/xml'),o=cd.querySelector('objecttype');if(o)ot=o.textContent}catch(_e){__dbg(_e)}
  S={els,page:{w:W,h:H,bg:'',grid:true,snap:false,gs:10,ox,oy,objectType:ot},zoom:1};
