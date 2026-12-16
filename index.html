@@ -3358,8 +3358,9 @@ renderObjBar();startup();
   if(commitNow&&typeof commit==='function')commit();
  }
  // Capture first so every ordinary property field (including text/value fields) is written reliably.
- pane.addEventListener('input',ev=>writeValue(ev.target,false),true);
- pane.addEventListener('change',ev=>writeValue(ev.target,true),true);
+ const WO=(t,f,d)=>(window.__withOwner||((_t,g)=>g()))(t,f,d);
+ pane.addEventListener('input',ev=>WO(ev.target,()=>writeValue(ev.target,false),false),true);
+ pane.addEventListener('change',ev=>WO(ev.target,()=>writeValue(ev.target,true),true),true);
  // Resource chooser: apply selected resource to the currently selected, unlocked cell(s).
  document.addEventListener('click',ev=>{
   const b=ev.target.closest&&ev.target.closest('[data-pro-img-select]');if(!b)return;
@@ -3787,6 +3788,32 @@ renderObjBar();startup();
 })();
 </script>
 
+
+
+<script id="pane-edit-owner-fix">
+/* A property typed into the panel belongs to the cell(s) that were selected when the field got focus.
+   Clicking another cell blurs the field AFTER the selection changed, so the value used to leak into the new cell. */
+(function(){
+ const pane=document.getElementById('pane');if(!pane)return;
+ const own=ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.n!==undefined&&!t._own)t._own=sel.slice()};
+ pane.addEventListener('focusin',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.n!==undefined)t._own=sel.slice()},true);
+ pane.addEventListener('input',own,true);
+ window.__withOwner=function(t,fn,done){const o=t&&t._own;
+  if(o&&o.join(',')!==sel.join(',')){const keep=sel.slice(),tgt=o.filter(u=>S.els.some(e=>e.uid===u));if(!tgt.length)return;
+   sel=tgt;try{return fn()}finally{sel=keep;if(done){try{renderCanvas();renderPane();renderRibbon()}catch(_e){}}}}
+  return fn()};
+ const _h=handle;
+ handle=function(ev,done){
+  const t=ev&&ev.target,o=t&&t._own;
+  if(o&&o.join(',')!==sel.join(',')){
+   const keep=sel.slice(),tgt=o.filter(u=>S.els.some(e=>e.uid===u));
+   if(!tgt.length)return
+   sel=tgt;
+   try{_h.call(this,ev,done)}finally{sel=keep;try{renderCanvas();renderPane();renderRibbon()}catch(_e){}}
+   return}
+  return _h.call(this,ev,done)};
+})();
+</script>
 
 <script id="load-color-variation-fix">
 /* After any load (.rtpage / .json): make Color Variation values canonical so the property panel + canvas show them */
