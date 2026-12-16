@@ -2118,6 +2118,29 @@ async function readXlsxRows(buf){
    a[col(rf[1])]=v}}
   rows.push(a)}
  return rows}
+// ---- System Detail Report (.xlsx) import: System Name -> its points (one row per Equipment + Point) ----
+// Columns: System Name | Location | Description | Point | Equipment | Display Name | System Type
+function sysPointType(n){return /alarm|fault|trip|status|state|run|open|clos|fail|\bon\b|\boff\b/i.test(n)?'DI':'AI'}
+function isSystemSheet(rows){const h=(rows[0]||[]).map(x=>String(x||'').trim().toLowerCase());return h.includes('system name')&&h.includes('point')&&h.includes('equipment')&&!h.includes('equipment template')}
+function templatesFromSystemSheet(rows){
+ const h=(rows[0]||[]).map(x=>String(x||'').trim().toLowerCase()),ix=n=>h.indexOf(n),
+  iS=ix('system name'),iL=ix('location'),iD=ix('description'),iP=ix('point'),iE=ix('equipment'),iN=ix('display name'),iT=ix('system type');
+ if(iS<0||iP<0||iE<0)throw new Error('Columns "System Name", "Point" and "Equipment" were not found in the first row');
+ const map=new Map();let skipped=0,dup=0;
+ for(let r=1;r<rows.length;r++){const x=rows[r];if(!x)continue;
+  const sn=String(x[iS]||'').trim(),pt=String(x[iP]||'').trim(),eq=String(x[iE]||'').trim();
+  if(!sn||!pt){if(sn||pt||eq)skipped++;continue}
+  // Display Name is a formula (Equipment-Point); if the file holds no calculated value, build it the same way
+  let dn=iN>=0?String(x[iN]||'').trim():'';if(!dn)dn=eq?eq+'-'+pt:pt;
+  let t=map.get(sn);if(!t){t={kind:'Systems',name:sn,sub:'',location:'',description:'',points:[],seen:new Set()};map.set(sn,t)}
+  if(!t.sub&&iT>=0)t.sub=String(x[iT]||'').trim();
+  if(!t.location&&iL>=0)t.location=String(x[iL]||'').trim();
+  if(!t.description&&iD>=0)t.description=String(x[iD]||'').trim();
+  if(t.seen.has(dn)){dup++;continue}t.seen.add(dn);
+  t.points.push({name:dn,type:sysPointType(pt),equipment:eq,point:pt})}
+ const cnt={};let total=0;
+ const list=[...map.values()].map(t=>{delete t.seen;t.points.forEach(p=>{cnt[p.type]=(cnt[p.type]||0)+1;total++});return t});
+ return{list,skipped,dup,total,cnt,mixed:0,system:true}}
 function templatesFromPointSheet(rows){
  const h=(rows[0]||[]).map(x=>String(x||'').trim().toLowerCase()),iT=h.indexOf('equipment template'),iP=h.indexOf('point template'),iA=h.indexOf('point address');
  if(iT<0||iP<0||iA<0)throw new Error('Columns "Equipment Template", "Point Template" and "Point Address" were not found in the first row');
@@ -2131,16 +2154,17 @@ function templatesFromPointSheet(rows){
  return{list,skipped,total,cnt,mixed}}
 let PX=null;const PX_ORDER=['AI','AO','AV','DI','DO','DV','MI','MO','MV'];
 function pxHtml(){
- const legend='<div class="sv-map">Point type is read from the <b>Point Address</b>: <code>0</code> AI &middot; <code>1</code> AO &middot; <code>2</code> AV &middot; <code>3</code> DI &middot; <code>4</code> DO &middot; <code>5</code> DV &middot; <code>13</code> MI &middot; <code>14</code> MO &middot; <code>19</code> MV</div>';
+ const legend='<div class="sv-map">System Detail Report: one System per <b>System Name</b>, points named by <b>Display Name</b> (Equipment-Point); alarm / status / fault points are DI, others AI.<br>Point Details Report: point type is read from the <b>Point Address</b>: <code>0</code> AI &middot; <code>1</code> AO &middot; <code>2</code> AV &middot; <code>3</code> DI &middot; <code>4</code> DO &middot; <code>5</code> DV &middot; <code>13</code> MI &middot; <code>14</code> MO &middot; <code>19</code> MV</div>';
  if(!PX)return legend;
  if(PX.busy)return '<div class="sv-sum"><div class="sv-sum-h"><span>Reading '+esc(PX.busy)+'\u2026</span></div></div>'+legend;
  if(PX.err)return '<div class="sv-sum"><div class="sv-err">'+esc(PX.err)+'</div></div>'+legend;
  const chips=PX_ORDER.filter(t=>PX.cnt[t]).map(t=>'<span class="sv-chip">'+t+' <em>'+PX.cnt[t]+'</em></span>').join('');
  return '<div class="sv-sum"><div class="sv-sum-h"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span title="'+esc(PX.file)+'">'+esc(PX.file)+'</span></div>'
-  +'<div class="sv-kpis"><div class="sv-kpi"><b>'+PX.templates+'</b><span>Object types</span></div><div class="sv-kpi"><b>'+PX.points+'</b><span>Points</span></div></div>'
+  +'<div class="sv-kpis"><div class="sv-kpi"><b>'+PX.templates+'</b><span>'+(PX.system?'Systems':'Object types')+'</span></div><div class="sv-kpi"><b>'+PX.points+'</b><span>Points</span></div></div>'
   +'<div class="sv-chips">'+chips+'</div>'
   +(PX.mixed?'<div class="sv-warn">'+PX.mixed+' point(s) use different types on different assets \u2014 the most common type was used.</div>':'')
-  +(PX.skipped?'<div class="sv-warn">'+PX.skipped+' row(s) skipped \u2014 no point type found in the address.</div>':'')+'</div>'+legend}
+  +(PX.skipped?'<div class="sv-warn">'+PX.skipped+(PX.system?' row(s) skipped \u2014 System Name or Point was empty.':' row(s) skipped \u2014 no point type found in the address.')+'</div>':'')
+  +(PX.dup?'<div class="sv-warn">'+PX.dup+' duplicate row(s) ignored \u2014 same Display Name already in that system.</div>':'')+'</div>'+legend}
 function useTemplates(list,sample){TPL=list;SV.sample=!!sample;try{sessionStorage.removeItem('scada_tpl')}catch(_e){}try{if(!sample)sessionStorage.setItem('scada_tpl',JSON.stringify(list))}catch(e){toast('Templates loaded, but too large to keep across a page reload - re-download after reloading')}renderObjBar()}
 const curTemplate=()=>TPL.find(t=>t.name==S.page.objectType);
 function renderObjBar(){const b=$('#objbar');if(!b)return;b.innerHTML=`<span style="color:var(--mute)">Object Type</span><input readonly value="${esc(S.page.objectType||'')}" placeholder="none selected" id="objv"><button class="b" id="objsel">Select</button><button class="b" id="objset" title="Settings">⚙</button>`}
@@ -2189,7 +2213,7 @@ function dlgSettings(tab0){const tabs=['Application','Server','Simulator'];
  <div class="sv-imp"><div class="sv-or"><span>or import from a sheet</span></div>
  <label class="sv-drop" id="px_drop" tabindex="0"><input type="file" id="s_fx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
   <span class="sv-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13l4 4m0-4l-4 4"/></svg></span>
-  <span class="sv-tx"><b>Import Point Details Report</b><span>Drop an Excel (.xlsx) file here or click to browse &middot; loads object types and their points</span></span>
+  <span class="sv-tx"><b>Import Point Details / System Detail Report</b><span>Drop an Excel (.xlsx) file here or click to browse &middot; loads object types (or systems) and their points</span></span>
   <span class="b sv-ghost">Choose file</span></label>
  <div id="px_res" class="sv-res">${pxHtml()}</div></div>
  </div>
@@ -2412,13 +2436,13 @@ const downloadBuiltIn=async(base)=>{
    if(!/\.xlsx$/i.test(f.name)){PX={err:'Please choose an Excel (.xlsx) file.'};return pxDraw()}
    PX={busy:f.name};pxDraw();if(dz)dz.classList.add('busy');
    try{
-    const r=templatesFromPointSheet(await readXlsxRows(await f.arrayBuffer()));
-    if(!r.list.length)throw new Error('No usable points found - the Point Address column could not be read.');
-    r.list.forEach(t=>{const o=TPL.find(z=>z.name===t.name);if(o){t.kind=o.kind;t.sub=o.sub}});
+    const rows0=await readXlsxRows(await f.arrayBuffer()),r=isSystemSheet(rows0)?templatesFromSystemSheet(rows0):templatesFromPointSheet(rows0);
+    if(!r.list.length)throw new Error(r.system?'No usable rows found in the System Detail Report.':'No usable points found - the Point Address column could not be read.');
+    if(!r.system)r.list.forEach(t=>{const o=TPL.find(z=>z.name===t.name);if(o){t.kind=o.kind;t.sub=o.sub}});
     const names=new Set(r.list.map(t=>t.name));useTemplates(TPL.filter(t=>!names.has(t.name)).concat(r.list),false);
-    PX={file:f.name,templates:r.list.length,points:r.total,cnt:r.cnt,mixed:r.mixed,skipped:r.skipped};
+    PX={file:f.name,templates:r.list.length,points:r.total,cnt:r.cnt,mixed:r.mixed,skipped:r.skipped,dup:r.dup,system:!!r.system};
     SV.tplSrc='sheet';saveSV();syncTpl();
-    toast(r.list.length+' object types imported from sheet')}
+    toast(r.list.length+(r.system?' system(s) imported from sheet':' object types imported from sheet'))}
    catch(err){PX={err:'Import failed: '+err.message}}
    finally{if(dz)dz.classList.remove('busy');if(fx)fx.value='';pxDraw()}};
   if(fx)fx.onchange=ev=>doSheet(ev.target.files&&ev.target.files[0]);
