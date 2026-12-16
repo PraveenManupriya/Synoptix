@@ -2141,7 +2141,7 @@ function pxHtml(){
   +'<div class="sv-chips">'+chips+'</div>'
   +(PX.mixed?'<div class="sv-warn">'+PX.mixed+' point(s) use different types on different assets \u2014 the most common type was used.</div>':'')
   +(PX.skipped?'<div class="sv-warn">'+PX.skipped+' row(s) skipped \u2014 no point type found in the address.</div>':'')+'</div>'+legend}
-function useTemplates(list,sample){TPL=list;SV.sample=!!sample;try{if(!sample)sessionStorage.setItem('scada_tpl',JSON.stringify(list))}catch(e){toast('Templates loaded, but too large to keep across a page reload - re-download after reloading')}renderObjBar()}
+function useTemplates(list,sample){TPL=list;SV.sample=!!sample;try{sessionStorage.removeItem('scada_tpl')}catch(_e){}try{if(!sample)sessionStorage.setItem('scada_tpl',JSON.stringify(list))}catch(e){toast('Templates loaded, but too large to keep across a page reload - re-download after reloading')}renderObjBar()}
 const curTemplate=()=>TPL.find(t=>t.name==S.page.objectType);
 function renderObjBar(){const b=$('#objbar');if(!b)return;b.innerHTML=`<span style="color:var(--mute)">Object Type</span><input readonly value="${esc(S.page.objectType||'')}" placeholder="none selected" id="objv"><button class="b" id="objsel">Select</button><button class="b" id="objset" title="Settings">⚙</button>`}
 const _refresh=refresh;refresh=function(){_refresh();renderObjBar()};
@@ -2253,7 +2253,8 @@ function dlgSettings(tab0){const tabs=['Application','Server','Simulator'];
   const app='/api/'+encodeURIComponent(SV.app||'IBMS')+'/';
   const hide=e=>String(e&&e.message||e).replace(/(apikey=)[^&\s"']*/gi,'$1***').slice(0,300);
   const pick=(r,names)=>{for(const n of names){const k=Object.keys(r).find(k=>k.toLowerCase()===n);if(k&&r[k]!==null&&String(r[k]).trim())return String(r[k]).trim()}return''};
-  const notes=[];
+  const notes=[];const failed=[];
+  const reason=e=>{const m=String(e&&e.message||e);if(/HTTP 40[13]/.test(m))return'access denied';if(/HTTP 404/.test(m))return'not found';if(/HTTP 5\d\d/.test(m))return'server error';if(/Network\/CORS/.test(m))return'connection error';return'unexpected response'};
   // Systems are grouped by their key, so two systems with the same name stay separate.
   const group=(rows,field,keyField,kind)=>{
    const m=new Map();
@@ -2262,18 +2263,18 @@ function dlgSettings(tab0){const tabs=['Application','Server','Simulator'];
     if(r.PointName)m.get(id).points.push({name:String(r.PointName),type:typeName(r.DataType)})});
    return [...m.values()];
   };
-  setMsg('Downloading equipment points\u2026',true);
+  setMsg('Retrieving equipment points\u2026',true);
   const eq=await fetchAll(base,app+'RTEditorDownloadEquipmentPointData');
   if(!eq.length)throw new Error('RTEditorDownloadEquipmentPointData: Result is empty');
-  setMsg('Downloading system points\u2026',true);
+  setMsg('Retrieving system points\u2026',true);
   let sys=[];
-  try{sys=await fetchAll(base,app+'RTEditorDownloadSystemPointData')}catch(e){notes.push(hide(e))}
+  try{sys=await fetchAll(base,app+'RTEditorDownloadSystemPointData')}catch(e){notes.push('System point data could not be retrieved ('+reason(e)+').')}
   const systems=group(sys,'SystemName','SystemKey','Systems');
   // The point service cannot return a system that has no points, so compare with the system list.
   try{
-   setMsg('Checking the system list\u2026',true);
+   setMsg('Verifying the system list\u2026',true);
    let list=[];
-   try{list=await fetchAll(base,app+'IBMSMonitorPageConfiguration/AllSystemPointAndEquipmentCountV5')}catch(e){}
+   if(SV.noCountV5!==base+app){try{list=await fetchAll(base,app+'IBMSMonitorPageConfiguration/AllSystemPointAndEquipmentCountV5')}catch(e){if(/HTTP 40[13]/.test(String(e&&e.message)))SV.noCountV5=base+app}}
    if(!list.length)list=await fetchAll(base,SV.systemRoute||app+'IBMSMonitorPageConfiguration/All');
    const have=new Map();systems.forEach(t=>have.set(t.name,(have.get(t.name)||0)+1));
    const seen=new Set();
@@ -2286,16 +2287,27 @@ function dlgSettings(tab0){const tabs=['Application','Server','Simulator'];
     if(!sys.length&&key){
      try{const rows=await fetchAll(base,app+'IBMSMonitorPage/SystemPointsV5',{MPConfigKey:key,AssetGroupKey:0});
       t.points=rows.map(p=>({name:pick(p,['pointname','systempointname','displayname','name','pointid']),type:typeName(pick(p,['datatype','pointtype','pointdatatype']))})).filter(p=>p.name)}
-     catch(e){notes.push(name+': '+hide(e))}
+     catch(e){failed.push({name,why:reason(e)})}
     }
    }
-   if(list.length)notes.push('Server system list: '+list.length+'.');
-  }catch(e){notes.push('System list check failed: '+hide(e))}
+  }catch(e){notes.push('The system list could not be retrieved ('+reason(e)+').')}
   // Object type names must be unique in the picker.
   const count=new Map();systems.forEach(t=>count.set(t.name,(count.get(t.name)||0)+1));
   systems.forEach(t=>{if(count.get(t.name)>1&&t.key)t.name+=' ('+t.key+')'});
-  const empty=systems.filter(t=>!t.points.length).length;
-  if(empty)notes.push(empty+' system(s) have no points.');
+  const empty=Math.max(0,systems.filter(t=>!t.points.length).length-failed.length);
+  if(empty)notes.push('No points are configured for '+empty+(empty>1?' systems.':' system.'));
+  if(failed.length){const why=[...new Set(failed.map(f=>f.why))];notes.unshift('Points unavailable for '+failed.length+(failed.length>1?' systems':' system')+'.')}
+  // Templates that exist on the server but have no points are not returned by the point service, so count them.
+  try{setMsg('Checking for templates without points\u2026',true);
+   const eqGroups=group(eq,'AssetType',null,'Equipment');
+   const have=new Set([...eqGroups,...systems].map(t=>t.name.trim().toLowerCase()));
+   const all=await fetchAll(base,SV.templateRoute||app+'IBMSSCADATemplate/AllEx');
+   const miss={Equipment:new Set(),Systems:new Set()};
+   all.forEach(t=>{const n=String(t.SCADATemplateName??t.scadaTemplateName??t.TemplateName??t.templateName??t.Name??t.name??'').trim();
+    if(n&&!have.has(n.toLowerCase())){const k=kindOf(t)=='Systems'?'Systems':'Equipment';miss[k].add(n.toLowerCase())}});
+   const parts=[];if(miss.Equipment.size)parts.push(miss.Equipment.size+' equipment');if(miss.Systems.size)parts.push(miss.Systems.size+(miss.Systems.size>1?' systems':' system'));
+   if(parts.length)notes.unshift('Skipped (no points): '+parts.join(', ')+'.');
+  }catch(e){}
   window.__sysNote=notes.length?' '+[...new Set(notes)].slice(0,3).join(' '):'';
   const out=[...group(eq,'AssetType',null,'Equipment'),...systems];out.forEach(t=>delete t.key);
   return out;
@@ -2315,7 +2327,7 @@ const downloadBuiltIn=async(base)=>{
   // Fast path: one request for ALL points, grouped by SCADATemplateKey. Falls back to per-template requests if unsupported.
   let bulk=null;
   if(!/\{key\}/i.test(SV.pointRoute||'')){
-   try{setMsg('Loading all points (bulk)…',true);
+   try{setMsg('Retrieving all points\u2026',true);
     const allPts=await bulkP;if(!allPts)throw new Error('bulk unavailable');
     const kf=allPts[0]&&Object.keys(allPts[0]).find(k=>/^scadatemplatekey$/i.test(k));
     if(kf){bulk=new Map();allPts.forEach(p=>{const k=String(p[kf]);if(!bulk.has(k))bulk.set(k,[]);bulk.get(k).push(p)})}
@@ -2340,7 +2352,7 @@ const downloadBuiltIn=async(base)=>{
    while(true){
     const index=nextIndex++;
     if(index>=master.length)return;
-    result[index]=await loadOne(master[index],index);done++;if(done%10==0||done==master.length)setMsg('Loading templates '+done+'/'+master.length+'…',true);
+    result[index]=await loadOne(master[index],index);done++;if(done%10==0||done==master.length)setMsg('Processing templates '+done+' of '+master.length+'\u2026',true);
    }
   };
   await Promise.all(Array.from({length:Math.min(concurrency,master.length)},()=>worker()));
@@ -2354,28 +2366,40 @@ const downloadBuiltIn=async(base)=>{
    rows.forEach(r=>{const name=pick(r,['systemname','system','monitorpagename','pagename','displayname','title','name','menuname']);
     if(!name||seen.has(name.toLowerCase()))return;seen.add(name.toLowerCase());added++;
     out.push({kind:'Systems',name,sub:pick(r,['description','systemtype','category']),points:[]})});
-   if(rows.length&&!added)window.__sysNote=' No system name field found. Fields: '+Object.keys(rows[0]).join(', ');
-   else if(!rows.length)window.__sysNote=' The systems route returned no rows.';
-  }catch(e){window.__sysNote=' Systems failed: '+String(e&&e.message||e).replace(/(apikey=)[^&\s"']*/gi,'$1***').slice(0,300)}
+   if(rows.length&&!added)window.__sysNote=' System names could not be identified in the server response.';
+   else if(!rows.length)window.__sysNote=' No systems were returned by the server.';
+  }catch(e){window.__sysNote=' The systems list could not be loaded. Please verify the server settings and API key.'}
   return out;
  };
  if(tab0=='Server'){
+  const dlFriendly=e=>{const raw=String(e&&e.message||e||''),h=raw.match(/HTTP (\d{3})/);let m,ref='';
+   if(/Network\/CORS/i.test(raw)){m='Unable to reach the server. Please check the server address and your network connection, then try again. If the problem continues, contact your system administrator.';ref='Network'}
+   else if(h){const c=+h[1];ref='HTTP '+c;
+    if(c===401||c===403)m='Access denied. The API key is missing, invalid or does not have the required permission. Please verify it and try again.';
+    else if(c===404)m='The requested service was not found on the server. Please verify the Server URL and Application name.';
+    else if(c===408||c===504)m='The server took too long to respond. Please try again in a moment.';
+    else if(c>=500)m='The server encountered an error while processing the request. Please try again shortly or contact your system administrator.';
+    else m='The server could not complete the request. Please verify your settings and try again.'}
+   else if(/Expected JSON|Invalid JSON/i.test(raw)){m='The server returned an unexpected response. Please verify the Server URL and API route.';ref='Invalid response'}
+   else if(/No (SCADA|valid) templates|Result is empty/i.test(raw)){m='No templates were found for this account. Please verify the API key and Application name.';ref='No data'}
+   else m='The download could not be completed. Please check your settings and try again.';
+   return m+(ref?' (Ref: '+ref+')':'')};
   const dl=field('s_dl');if(dl)dl.onclick=async()=>{
    grab('Server');const base=SV.url.replace(/\/+$/,'');
-   if(!/^https?:\/\//i.test(base))return setMsg('Enter a valid Server URL beginning with http:// or https://.',false);
-   DLS.reqs=0;DLS.bytes=0;DLS.last=0;DLS.t0=performance.now();setMsg('Connecting to IBMS server\u2026',true);
+   if(!/^https?:\/\//i.test(base))return setMsg('Invalid server address. Please enter a URL that begins with http:// or https://.',false);
+   DLS.reqs=0;DLS.bytes=0;DLS.last=0;DLS.t0=performance.now();setMsg('Connecting to the IBMS server\u2026',true);
    try{
     let L;
     if(SV.tplUrl){const url=SV.tplUrl.replace(/\{server\}/gi,base).replace(/\{app\}/gi,encodeURIComponent(SV.app));const raw=await fetchJson(url);L=normalizeTemplates(raw)}
     else L=await downloadExeStyle(base);
     if(!L.length)throw new Error('No valid templates found. Verify IBMSSCADATemplate/AllEx and IBMSPointTemplate/All routes and their JSON field names.');
-    useTemplates(L,false);SV.tplSrc='server';saveSV();PX=null;pxDraw();syncTpl();connsAdd();renderSaved();const c=k=>L.filter(x=>x.kind==k).length;setMsg('Downloaded '+L.length+' templates (Equipment '+c('Equipment')+' · Systems '+c('Systems')+') in '+((performance.now()-DLS.t0)/1000).toFixed(1)+' s \u00b7 '+DLS.reqs+' requests \u00b7 '+(DLS.bytes/1048576).toFixed(1)+' MB.'+(window.__sysNote||''),true);toast('Downloaded '+L.length+' IBMS templates');
-   }catch(err){const m=String(err&&err.message||err).replace(/(apikey=)[^&\s"']*/gi,'$1***');console.error('[SCADA IBMS download]',m);setMsg('Download failed: '+m,false)}
+    TPL=[];PX=null;try{sessionStorage.removeItem('scada_tpl')}catch(_e){}useTemplates(L,false);SV.tplSrc='server';saveSV();if(S.page.objectType&&!L.some(t=>t.name==S.page.objectType)){S.page.objectType='';commit()}renderObjBar();pxDraw();syncTpl();connsAdd();renderSaved();const c=k=>L.filter(x=>x.kind==k).length;setMsg('Download complete: '+L.length+' templates loaded ('+c('Equipment')+' equipment, '+c('Systems')+' systems) in '+((performance.now()-DLS.t0)/1000).toFixed(1)+' s.'+(window.__sysNote||''),true);toast('Download complete: '+L.length+' templates loaded');
+   }catch(err){const m=String(err&&err.message||err).replace(/(apikey=)[^&\s"']*/gi,'$1***');console.error('[SCADA IBMS download]',m);setMsg('Download failed. '+dlFriendly(err),false)}
   };
   const eye=field('s_eye');if(eye)eye.onclick=()=>{const k=field('s_key');if(k)k.type=k.type==='password'?'text':'password'};
   const renderSaved=()=>{const el=field('sv_list');if(!el)return;const a=connsLoad();
    el.innerHTML=a.length?a.map(c=>`<div class="sv-item" data-cid="${esc(c.id)}" tabindex="0" role="button" title="Click to fill the fields"><span class="sv-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg></span><span class="sv-tx"><b>${esc(connHost(c.url))}</b><span>${esc(c.url)}</span><em>App: ${esc(c.app)} &middot; Key ${esc(connMask(c.apiKey))} &middot; ${esc(connAgo(c.t))}</em></span><button type="button" class="sv-x" data-del="${esc(c.id)}" title="Remove" aria-label="Remove saved connection">\u00d7</button></div>`).join(''):'<div class="sv-empty">No saved connections yet. Enter the details above and press <b>Download Now</b> \u2014 they will appear here.</div>'};
-  const fillConn=id=>{const c=connsLoad().find(x=>x.id===id);if(!c)return;const set=(i,v)=>{const el=field(i);if(el)el.value=v};set('s_url',c.url);set('s_app',c.app);set('s_key',c.apiKey);grab('Server');setMsg('Fields filled from saved connection \u2014 press Download Now.',true);toast('Connection filled');box.querySelectorAll('.sv-item').forEach(n=>n.classList.toggle('on',n.dataset.cid===id))};
+  const fillConn=id=>{const c=connsLoad().find(x=>x.id===id);if(!c)return;const set=(i,v)=>{const el=field(i);if(el)el.value=v};set('s_url',c.url);set('s_app',c.app);set('s_key',c.apiKey);grab('Server');setMsg('Saved connection applied. Select Download Now to continue.',true);toast('Connection filled');box.querySelectorAll('.sv-item').forEach(n=>n.classList.toggle('on',n.dataset.cid===id))};
   const sl=field('sv_list');if(sl){sl.onclick=ev=>{const d=ev.target.closest('[data-del]');if(d){ev.stopPropagation();connsWrite(connsLoad().filter(x=>x.id!==d.dataset.del));renderSaved();return}const it=ev.target.closest('[data-cid]');if(it)fillConn(it.dataset.cid)};sl.onkeydown=ev=>{if(ev.key!=='Enter'&&ev.key!==' ')return;const it=ev.target.closest&&ev.target.closest('[data-cid]');if(it&&ev.target===it){ev.preventDefault();fillConn(it.dataset.cid)}}}
   const rem=field('sv_rem');if(rem)rem.onchange=()=>{connsSetPersist(rem.checked);renderSaved();toast(rem.checked?'Connections will be remembered on this device':'Connections kept for this tab only')};
   const clr=field('sv_clr');if(clr)clr.onclick=()=>{if(!connsLoad().length)return;if(clr.dataset.sure){connsWrite([]);delete clr.dataset.sure;clr.textContent='Clear all';renderSaved()}else{clr.dataset.sure=1;clr.textContent='Click again to confirm';setTimeout(()=>{if(clr.isConnected){delete clr.dataset.sure;clr.textContent='Clear all'}},3000)}};
@@ -2409,9 +2433,9 @@ const downloadBuiltIn=async(base)=>{
    const n=TPL.length;delete rmb.dataset.sure;rmb.classList.remove('sure');rmb.querySelector('span').textContent='Remove';
    TPL=[];SV.sample=true;SV.tplSrc='';saveSV();try{sessionStorage.removeItem('scada_tpl')}catch(_e){}
    if(S.page.objectType){S.page.objectType='';commit()} // same as choosing "None" in the Object Type picker
-   PX=null;pxDraw();renderObjBar();syncTpl();setMsg('Removed '+n+' templates and cleared the Object Type.',true);toast('Downloaded templates removed')};
+   PX=null;pxDraw();renderObjBar();syncTpl();setMsg('Templates removed. '+n+' templates were cleared and the Object Type has been reset.',true);toast('Templates removed')};
   syncTpl();
-  const fi=field('s_fi');if(fi)fi.onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;try{const L=normalizeTemplates(JSON.parse(await f.text()));if(!L.length)throw new Error('no templates found');useTemplates(L,false);SV.tplSrc='json';saveSV();PX=null;pxDraw();syncTpl();setMsg('Imported '+L.length+' templates successfully.',true);toast(L.length+' templates imported')}catch(err){setMsg('Import failed: '+err.message,false)}};
+  const fi=field('s_fi');if(fi)fi.onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;try{const L=normalizeTemplates(JSON.parse(await f.text()));if(!L.length)throw new Error('no templates found');useTemplates(L,false);SV.tplSrc='json';saveSV();PX=null;pxDraw();syncTpl();setMsg('Import complete. '+L.length+' templates loaded successfully.',true);toast('Import complete \u2014 '+L.length+' templates loaded')}catch(err){console.error('[SCADA template import]',err);setMsg('Import failed. The selected file is not a valid template file. Please choose a valid JSON or XML template export.',false)}};
   }}
 Object.assign(CMD,{setg:()=>dlgSettings('Server'),objt:dlgObjType,pts:()=>pickPoints({browse:true})});
 
@@ -3046,7 +3070,8 @@ renderObjBar();startup();
       const n = pr.name, v = val;
       // Auto ink: empty / default font colour on text cells follows the theme (same rule the canvas uses)
       const au = (typeof isAutoInk==='function') && isAutoInk(e, n, v);
-      const c = au ? cellInk() : (/^#[0-9a-f]{6}/i.test(v||'') ? v.slice(0,7) : ((n==='fontcolor' || /fontcolor$/i.test(n)) && !(v||'').trim() ? cellInk() : '#000000'));
+      const pickInk = () => '#000000';
+      const c = au ? pickInk() : (/^#[0-9a-f]{6}/i.test(v||'') ? v.slice(0,7) : ((n==='fontcolor' || /fontcolor$/i.test(n)) && !(v||'').trim() ? pickInk() : '#000000'));
       const bgProp = (/back_color|background_color|plate_color|background/i.test(n)||/background/i.test(pr.label||''))&&!/text/i.test(e.type);/* Text cells: no Color/Transparent dropdown (type 'transparent' in the hex box if needed) */
       const isTrans = v==='transparent' || v==='none';
       return `<span class="cw"><input type="color" ${attrs} value="${c}"${dis}${isTrans?' style="opacity:.35"':''}><input type="text" class="hex" ${attrs} value="${esc(isTrans?'transparent':(au?'':(v??'')))}" placeholder="${au?'Auto (follows theme)':'#RRGGBB or transparent'}"${au?' title="Auto: follows the theme / page background until you pick a colour"':''}${dis}>${bgProp?`<select data-color-mode="${esc(n)}" title="Background mode" style="max-width:112px"${dis}><option value="color"${isTrans?'':' selected'}>Color</option><option value="transparent"${isTrans?' selected':''}>Transparent</option></select>`:''}</span>`;
@@ -4001,15 +4026,15 @@ window.JSZip=Z})()}
 // ---- theme (auto / light / dark) ----
 const root=document.documentElement;
 const CUS0={bg:'#ebe4d5',panel:'#f8f3e7',ink:'#392f22',acc:'#2f7d73',line:'#d6cbb4',grid:'#e3d9c3'};
-let th='comfort',cus={...CUS0};
-try{th=localStorage.getItem('scada_theme')||'comfort';if(!/^(comfort|light|dark|custom)$/.test(th))th='comfort';const c=JSON.parse(localStorage.getItem('scada_theme_custom')||'null');if(c)cus={...CUS0,...c}}catch(_e){__dbg(_e)}
+let th='dark',cus={...CUS0};
+try{th=localStorage.getItem('scada_theme')||'dark';if(!/^(comfort|light|dark|custom)$/.test(th))th='dark';const c=JSON.parse(localStorage.getItem('scada_theme_custom')||'null');if(c)cus={...CUS0,...c}}catch(_e){__dbg(_e)}
 const CVARS=['--bg','--panel','--ink','--mute','--line','--acc','--accbg','--grid','--hov','--accink','--surface','--dots','--paper','--pgrid','--cell-ink'];
 const lum=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return 1;const n=parseInt(m[1],16),f=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)};
 const applyTh=()=>{CVARS.forEach(v=>root.style.removeProperty(v));root.setAttribute('data-theme',th);
  if(th==='custom'){const s=(k,v)=>root.style.setProperty(k,v),mix=(a,p,b)=>`color-mix(in srgb,${a} ${p}%,${b})`;
   s('--bg',mix(cus.panel,93,cus.ink));s('--panel',cus.panel);s('--ink',cus.ink);s('--line',cus.line);s('--acc',cus.acc);
   s('--mute',mix(cus.ink,62,cus.panel));s('--accbg',mix(cus.acc,18,cus.panel));s('--grid',mix(cus.line,70,cus.bg));s('--hov',mix(cus.ink,6,cus.panel));
-  const paper=lum(cus.panel)<.3?mix(cus.panel,82,'#000000'):mix(cus.panel,55,'#ffffff');s('--paper',paper);s('--cell-ink',lum(cus.panel)<.3?'#e6ebf5':'#111827');s('--pgrid',lum(cus.panel)<.3?mix(cus.line,70,paper):(cus.grid||mix(cus.line,55,paper)));s('--surface',mix(cus.ink,3,cus.panel));s('--dots',cus.line);s('--accink',lum(cus.acc)>.45?'#111111':'#ffffff');
+  const paper=lum(cus.panel)<.3?mix(cus.panel,82,'#000000'):mix(cus.panel,55,'#ffffff');s('--paper',paper);s('--cell-ink',lum(cus.panel)<.3?'#000000':'#111827');s('--pgrid',lum(cus.panel)<.3?mix(cus.line,70,paper):(cus.grid||mix(cus.line,55,paper)));s('--surface',mix(cus.ink,3,cus.panel));s('--dots',cus.line);s('--accink',lum(cus.acc)>.45?'#111111':'#ffffff');
   root.style.colorScheme=lum(cus.panel)<.3?'dark':'light'}else root.style.colorScheme=''};
 applyTh();
 const THN={comfort:['🌿','Comfort'],light:['☀️','Light'],dark:['🌙','Dark'],custom:['🎨','Custom']};
@@ -4093,7 +4118,7 @@ function kindOf(t){const rule=String(SV.sysRule||'').split('='),yes=x=>x===true|
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0e141f;--panel:#151d2b;--ink:#e3e9f3;--mute:#93a1b8;--line:#263247;--acc:#6ba6ff;--accbg:#1b3150;--grid:#1a2536;--hov:#1d2839;--accink:#0b1220;--surface:#111927;--dots:#26334a;--sh:0 1px 2px #0006,0 10px 28px #0006}}
 :root[data-theme=dark]{color-scheme:dark}:root[data-theme=light],:root[data-theme=comfort]{color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark}}
-:root[data-theme=comfort]{--paper:#fcf9f1;--pgrid:#eee6d4}:root[data-theme=light]{--paper:#f8fafc;--pgrid:#e7ecf3}:root[data-theme=dark]{--paper:#182130;--pgrid:#243146;--cell-ink:#e6ebf5}
+:root[data-theme=comfort]{--paper:#fcf9f1;--pgrid:#eee6d4}:root[data-theme=light]{--paper:#f8fafc;--pgrid:#e7ecf3}:root[data-theme=dark]{--paper:#182130;--pgrid:#243146;--cell-ink:#000000}
 
 html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 body{font:13px/1.5 Inter,"Segoe UI Variable","Segoe UI",system-ui,Roboto,sans-serif;letter-spacing:.005em;background:var(--bg);color:var(--ink)}
