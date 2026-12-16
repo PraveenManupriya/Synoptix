@@ -1193,6 +1193,7 @@ function tblFix(p){['tcols','trows','tcells'].forEach(k=>{if(typeof p[k]=='strin
  p.tcols=p.tcols.slice(0,C).map(x=>+x>0?+x:90);while(p.tcols.length<C)p.tcols.push(90);
  p.trows=p.trows.slice(0,R).map(x=>+x>0?+x:28);while(p.trows.length<R)p.trows.push(28);
  return p}
+const minSz=e=>e&&e.type==='rectangleframe'?1:10;
 function defaults(t){const p={id:''};const txt={fontfamily:'Segoe UI',fontsize:14,fontcolor:'#111827',textalign:'Center'};
  if(/^multistate|^polygon$/.test(t))Object.assign(p,{color1:'#e2e8f0',color2:'',opacity:100,colorstyle:'solid',angle:0,corner_radius:0,digitaltransform:[],shadow_enabled:false,shadow_color:'#000000',shadow_blur:8,shadow_x:2,shadow_y:2,border_thickness:1});
  if(/frame$/.test(t))Object.assign(p,{border_color:'#2563eb',border_thickness:2,opacity:100,corner_radius:0,digitaltransform:[]});
@@ -1265,11 +1266,11 @@ function selApply(e){const L=itemsOf(e.p.item_list),R=rtOf(e);if(!L.length){toas
 
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
 function newId(type){let n=1;const used=new Set(S.els.map(e=>e.p.id));while(used.has(type+'_'+n))n++;return type+'_'+n}
-function mkEl(type,x,y){const [w,h]=SZ[type]||[120,60],p=defaults(type);p.id=newId(type);const e={uid:'u'+uidn++,type,x:0,y:0,w,h,rot:0,locked:false,p};
+function mkEl(type,x,y){const [w,h]=SZ[type]||[120,60],p=defaults(type);p.id=newId(type);if(/^(textlabel|text|label|analogtext|valuecommand|selectioncommand)$/.test(type))p.nodatatext='No Data';if(type=='digitaltext')p.digitaltransform=[{state:'',_nodata:true,text:'No Data'}];const e={uid:'u'+uidn++,type,x:0,y:0,w,h,rot:0,locked:false,p};
  if(type=='table'){e.w=sum(p.tcols);e.h=sum(p.trows)}e.x=Math.max(0,gs(x-e.w/2));e.y=Math.max(0,gs(y-e.h/2));return e}
 function addEl(type,x,y){const e=mkEl(type,x,y);S.els.push(e);sel=[e.uid];commit();refresh();return e}
 function getProp(e,n){switch(n){case'width':return Math.round(e.w);case'height':return Math.round(e.h);case'top':return Math.round(e.y);case'left':return Math.round(e.x);case'rotation':return e.rot;case'editor.visible':return e.p[n]!==false}return e.p[n]}
-function setProp(e,n,v){if(n==='default_image'&&Array.isArray(e.p.digitaltransform)){const od=e.p.default_image;e.p.digitaltransform.forEach(st=>{if(st&&typeof st==='object'&&st.default_image===od)st.default_image=v})}const num=x=>+x||0;switch(n){case'width':e.w=Math.max(10,num(v));if(e.type=='table')scaleTable(e);break;case'height':e.h=Math.max(10,num(v));if(e.type=='table')scaleTable(e);break;
+function setProp(e,n,v){if(n==='default_image'&&Array.isArray(e.p.digitaltransform)){const od=e.p.default_image;e.p.digitaltransform.forEach(st=>{if(st&&typeof st==='object'&&st.default_image===od)st.default_image=v})}const num=x=>+x||0;switch(n){case'width':e.w=Math.max(minSz(e),num(v));if(e.type=='table')scaleTable(e);break;case'height':e.h=Math.max(minSz(e),num(v));if(e.type=='table')scaleTable(e);break;
  case'top':e.y=num(v);break;case'left':e.x=num(v);break;case'rotation':e.rot=((num(v)%360)+360)%360;break;
  case'id':{const s=String(v).trim();if(s&&!S.els.some(o=>o!==e&&o.p.id==s))e.p.id=s;else if(s&&s!==e.p.id)toast('ID "'+s+'" is already used');break}
  default:e.p[n]=v}}
@@ -1621,11 +1622,11 @@ page.addEventListener('pointerdown',ev=>{
 if(t.dataset.gh){const[sx,sy]=t.dataset.gh.split(',').map(Number),B=grpBounds();if(!B)return;ev.preventDefault();ev.stopPropagation();
   const O=grpEls().map(e=>({e,x:e.x,y:e.y,w:e.w,h:e.h,tc:e.p.tcols&&JSON.parse(JSON.stringify(e.p.tcols)),tr:e.p.trows&&JSON.parse(JSON.stringify(e.p.trows))}));
   drag(m=>{const p=pt(m);let nw=B.w+sx*(p.x-start.x),nh=B.h+sy*(p.y-start.y);
-   nw=Math.max(20,nw);nh=Math.max(20,nh);let fx=sx?nw/B.w:1,fy=sy?nh/B.h:1;
+   const gm=O.every(o=>o.e.type==='rectangleframe')?1:20;nw=Math.max(gm,nw);nh=Math.max(gm,nh);let fx=sx?nw/B.w:1,fy=sy?nh/B.h:1;
    if(m.shiftKey){if(sx&&sy){const k=Math.max(fx,fy);fx=fy=k}else if(sx)fy=fx;else fx=fy}
    const R=B.x+B.w,Bt=B.y+B.h;
    O.forEach(o=>{const e=o.e;
-    e.w=Math.max(10,Math.round(o.w*fx));e.h=Math.max(10,Math.round(o.h*fy));
+    e.w=Math.max(minSz(e),Math.round(o.w*fx));e.h=Math.max(minSz(e),Math.round(o.h*fy));
     e.x=Math.round(sx>0?B.x+(o.x-B.x)*fx:sx<0?R-(R-o.x)*fx:o.x);
     e.y=Math.round(sy>0?B.y+(o.y-B.y)*fy:sy<0?Bt-(Bt-o.y)*fy:o.y);
     if(e.type=='table'&&o.tc){e.p.tcols=JSON.parse(JSON.stringify(o.tc));e.p.trows=JSON.parse(JSON.stringify(o.tr));scaleTable(e)}
@@ -1635,8 +1636,8 @@ if(t.dataset.gh){const[sx,sy]=t.dataset.gh.split(',').map(Number),B=grpBounds();
  if(t.dataset.h){const e=byUid(sel[0]),[sx,sy]=t.dataset.h.split(',').map(Number),o={...e},ar=o.w/o.h;
   drag(m=>{const p=pt(m);let[dx,dy]=rotv(p.x-start.x,p.y-start.y,-o.rot);let w=o.w+sx*dx,h=o.h+sy*dy;
    if(m.shiftKey){if(sx&&sy){const k=Math.max(w/o.w,h/o.h);w=o.w*k;h=o.h*k}else if(sx)h=w/ar;else w=h*ar}
-   w=Math.max(10,gs(w));h=Math.max(10,gs(h));if(!sx&&!(m.shiftKey&&sy))w=o.w;if(!sy&&!(m.shiftKey&&sx))h=o.h;
-   const[cx,cy]=rotv(sx*(w-o.w)/2,sy*(h-o.h)/2,o.rot);e.w=w;e.h=h;e.x=Math.round(o.x+o.w/2+cx-w/2);e.y=Math.round(o.y+o.h/2+cy-h/2);if(!o.rot){if(e.x<0){e.w+=e.x;e.x=0}if(e.y<0){e.h+=e.y;e.y=0}if(e.w<10)e.w=10;if(e.h<10)e.h=10}
+   w=Math.max(minSz(o),gs(w));h=Math.max(minSz(o),gs(h));if(!sx&&!(m.shiftKey&&sy))w=o.w;if(!sy&&!(m.shiftKey&&sx))h=o.h;
+   const[cx,cy]=rotv(sx*(w-o.w)/2,sy*(h-o.h)/2,o.rot);e.w=w;e.h=h;e.x=Math.round(o.x+o.w/2+cx-w/2);e.y=Math.round(o.y+o.h/2+cy-h/2);if(!o.rot){if(e.x<0){e.w+=e.x;e.x=0}if(e.y<0){e.h+=e.y;e.y=0}if(e.w<minSz(e))e.w=minSz(e);if(e.h<minSz(e))e.h=minSz(e)}
    if(e.type=='table'){e.p.tcols=JSON.parse(JSON.stringify(o.p.tcols));e.p.trows=JSON.parse(JSON.stringify(o.p.trows));const ow=o.w,oh=o.h;o.w=sum(e.p.tcols);o.h=sum(e.p.trows);scaleTable(e);o.w=ow;o.h=oh}
    liveUpdate(e);status()},()=>{commit();renderPane()});return}
  if(elNode){const id=elNode.dataset.uid,e=byUid(id);
@@ -1798,7 +1799,7 @@ function handle(ev,done){const i=ev.target,pg=i.dataset.pg;
  if(i.id=='ptlist'){if(done){window.POINTS=i.value.split(',').map(s=>s.trim()).filter(Boolean);$('#pts').innerHTML=POINTS.map(p=>`<option value="${esc(p)}">`).join('')}return}
  if(pg){const P=S.page;if(pg=='preset'){if(i.value){[P.w,P.h]=i.value.split('x').map(Number);P.fillarea=false}}else if((pg=='w'||pg=='h')&&done){P.fillarea=false;P[pg]=pgClamp(pg,i.value,P[pg]);renderPane()}else if(pg=='w'||pg=='h'){P[pg]=pgClamp(pg,i.value,P[pg])}else if(pg=='bgMode'){P.bg=i.value=='none'?'':'#ffffff';renderPane()}else P[pg]=i.type=='checkbox'?i.checked:i.type=='number'?pgClamp(pg,i.value,P[pg]):i.value;renderCanvas();if(done){commit();refresh()}return}
  if(i.dataset.lock){selEls().forEach(e=>e.locked=i.checked);commit();return refresh()}
- if(i.dataset.geo){const key=i.dataset.geo,value=Number(i.value);if(!Number.isFinite(value))return;free().forEach(e=>{if(key==='left')e.x=Math.min(10000,Math.max(0,Math.round(value)));else if(key==='top')e.y=Math.min(10000,Math.max(0,Math.round(value)));else if(key==='width'){e.w=Math.min(10000,Math.max(10,Math.round(value)));if(e.type==='table')scaleTable(e)}else if(key==='height'){e.h=Math.min(10000,Math.max(10,Math.round(value)));if(e.type==='table')scaleTable(e)}else if(key==='rotation')e.rot=((Math.round(value)%360)+360)%360});afterEdit();if(done){commit();refresh()}return}
+ if(i.dataset.geo){const key=i.dataset.geo,value=Number(i.value);if(!Number.isFinite(value))return;free().forEach(e=>{if(key==='left')e.x=Math.min(10000,Math.max(0,Math.round(value)));else if(key==='top')e.y=Math.min(10000,Math.max(0,Math.round(value)));else if(key==='width'){e.w=Math.min(10000,Math.max(minSz(e),Math.round(value)));if(e.type==='table')scaleTable(e)}else if(key==='height'){e.h=Math.min(10000,Math.max(minSz(e),Math.round(value)));if(e.type==='table')scaleTable(e)}else if(key==='rotation')e.rot=((Math.round(value)%360)+360)%360});afterEdit();if(done){commit();refresh()}return}
  if(i.dataset.style){const sn=i.dataset.style;applyAll('',e=>{const d=styleDef(e.type,sn),o=d&&d.opts.find(x=>x.name==i.value);if(o){e.p['__style.'+sn]=i.value;Object.entries(o.props).forEach(([k,v])=>{if(v!=='')e.p[k]=/^-?\d+$/.test(v)?+v:v})}});commit();return refresh()}
  if(i.dataset.file!==undefined&&i.type=='file'){if(!done)return;const f=i.files[0];if(!f)return;if(f.size>1.5e6)toast('Large image — it will be embedded in the design file');const rd=new FileReader();rd.onload=()=>{const n=i.dataset.file;applyAll(n,e=>e.p[n]=rd.result);commit();refresh()};rd.readAsDataURL(f);return}
  const colorMode=i.dataset.colorMode;if(colorMode){applyAll(colorMode,e=>setProp(e,colorMode,i.value));commit();return refresh()}
@@ -2692,8 +2693,8 @@ renderObjBar();startup();
       if(v===''||v===null||v===undefined)return;
       const num = Number(v);
       if(!Number.isFinite(num))return;
-      if(n==='width'){e.w=Math.max(10,Math.round(num));if(e.type==='table')scaleTable(e);return}
-      if(n==='height'){e.h=Math.max(10,Math.round(num));if(e.type==='table')scaleTable(e);return}
+      if(n==='width'){e.w=Math.max(minSz(e),Math.round(num));if(e.type==='table')scaleTable(e);return}
+      if(n==='height'){e.h=Math.max(minSz(e),Math.round(num));if(e.type==='table')scaleTable(e);return}
       if(n==='top'){e.y=Math.round(num);return}
       if(n==='left'){e.x=Math.round(num);return}
       if(n==='rotation'){e.rot=((Math.round(num)%360)+360)%360;return}
