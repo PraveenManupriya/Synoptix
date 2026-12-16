@@ -1753,7 +1753,7 @@ function renderPane(){const pane=$('#pane'),st=pane.scrollTop;
   <div class="pro-geometry"><div class="pro-group-title">Layout & position</div><div class="pro-geo-grid">${geoFields.map(([k,label,value])=>`<label title="${label}"><span>${label}</span><input type="number" data-geo="${k}" value="${Number(value)||0}" step="${k==='rotation'?1:1}"${dis}></label>`).join('')}</div></div>
   <input id="psearch" type="search" placeholder="Search properties by name…" value="${esc(pfilter)}">`+
   groups.map(g=>`<details data-g="${esc(g.n)}"${OPEN.has(g.n)||pfilter?' open':''}><summary>${esc(g.n)}</summary><div>${g.items.map(pr=>{
-   if(pr.kind=='style'){const d=styleDef(e.type,pr.type);if(!d)return'';const nz=v=>String(v==null?'':v).toLowerCase().replace(/[\s_-]+/g,''),hit=d.opts.find(o=>{const k=Object.keys(o.props);return k.length&&k.every(x=>nz(e.p[x])===nz(o.props[x]))}),cur=(hit&&hit.name)||e.p['__style.'+pr.type]||d.opts[0].name;return`<div class="f"><label>${esc(pr.label)}</label><select data-style="${esc(pr.type)}"${dis}>${d.opts.map(o=>`<option${o.name==cur?' selected':''}>${esc(o.name)}</option>`).join('')}</select></div>`}
+   if(pr.kind=='style'){const d=styleDef(e.type,pr.type);if(!d)return'';const nz=v=>String(v==null?'':v).toLowerCase().replace(/[\s_-]+/g,''),cz=v=>{const n=nz(v);return /linear/.test(n)?'lineargradient':/radial/.test(n)?'radialgradient':(n===''||/solid/.test(n)?'solid':n)},hit=d.opts.find(o=>{const k=Object.keys(o.props);return k.length&&k.every(x=>x=='colorstyle'?cz(e.p[x])===cz(o.props[x]):nz(e.p[x])===nz(o.props[x]))}),cur=(hit&&hit.name)||e.p['__style.'+pr.type]||d.opts[0].name;return`<div class="f"><label>${esc(pr.label)}</label><select data-style="${esc(pr.type)}"${dis}>${d.opts.map(o=>`<option${o.name==cur?' selected':''}>${esc(o.name)}</option>`).join('')}</select></div>`}
    const val=getProp(e,pr.name),full=pr.type=='digitaltransform'||pr.type=='label_value_list'||pr.type=='tablestructure'||pr.type=='resource/image'||pr.type=='resource/animation';
    return full?`<div class="f" style="grid-template-columns:1fr"><label>${esc(pr.label)}</label>${pInput(e,pr,val,`data-n="${esc(pr.name)}"`,dis)}</div>`:`<div class="f"><label title="${esc(pr.name)}">${esc(pr.label)}</label>${pInput(e,pr,val,`data-n="${esc(pr.name)}"`,pr.name=='id'?'':dis)}</div>`}).join('')}</div></details>`).join('')+
   `<div class="f" style="margin-top:8px"><label>Locked</label><input type="checkbox" data-lock="1" ${e.locked?'checked':''}></div>`;
@@ -3787,6 +3787,40 @@ renderObjBar();startup();
 })();
 </script>
 
+
+<script id="load-color-variation-fix">
+/* After any load (.rtpage / .json): make Color Variation values canonical so the property panel + canvas show them */
+(function(){
+ const COLS=['color1','color2','border_color','shadow_color','fontcolor','normal_face_color','pressed_face_color','pressed_fontcolor'];
+ const nc=v=>{if(typeof v!=='string')return v;let t=v.trim();if(!t||t==='transparent'||t==='none')return v;
+  if(/^#?[0-9a-f]{3}$/i.test(t)){t=t.replace('#','');return '#'+t[0]+t[0]+t[1]+t[1]+t[2]+t[2]}
+  if(/^[0-9a-f]{6}$/i.test(t))return '#'+t.toLowerCase();
+  if(/^#[0-9a-f]{6}$/i.test(t))return t.toLowerCase();
+  const m=/^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(t);if(m)return '#'+[m[1],m[2],m[3]].map(x=>Math.max(0,Math.min(255,+x)).toString(16).padStart(2,'0')).join('');
+  return v};
+ const cs=v=>{const n=String(v==null?'':v).toLowerCase().replace(/[\s_-]+/g,'');if(!n)return v;return /linear/.test(n)?'lineargradient':/radial/.test(n)?'radialgradient':/solid/.test(n)?'solid':v};
+ function fix(){try{(S.els||[]).forEach(e=>{if(!e||!e.p)return;
+   /* gradient may be stored under another property name / inside the raw layout - find it */
+   if(/^(multistate|polygon$|rectangle$|ellipse$|triangle$)/.test(e.type)||/frame$/.test(e.type)){
+    const isG=v=>/linear|radial/i.test(String(v==null?'':v));
+    if(!isG(e.p.colorstyle)){let found='';
+     for(const k of Object.keys(e.p)){if(k==='colorstyle'||/font|border|shadow|text|image|property|digital/i.test(k))continue;if(/(style|gradient|fill|shading|variation)/i.test(k)&&typeof e.p[k]==='string'&&isG(e.p[k])){found=e.p[k];break}}
+     if(!found&&Array.isArray(e.raw))for(const a of e.raw){if(a&&a.name&&a.name!=='colorstyle'&&/(style|gradient|fill|shading|variation)/i.test(a.name)&&!/font|border|shadow|digital/i.test(a.name)&&isG(a.__originalValue!==undefined?a.__originalValue:a.value)){found=a.__originalValue!==undefined?a.__originalValue:a.value;break}}
+     if(found)e.p.colorstyle=found}}
+   if('colorstyle' in e.p)e.p.colorstyle=cs(e.p.colorstyle);
+   /* Some files (e.g. re-saved by an older build) store 'Solid' although Color 2 + a non-zero Angle were set -> that only makes sense for a linear gradient */
+   if(/^multistate/.test(e.type)&&String(e.p.colorstyle||'').toLowerCase()==='solid'){
+    const c1=String(e.p.color1||'').trim().toLowerCase(),c2=String(e.p.color2||'').trim().toLowerCase(),an=parseFloat(e.p.angle);
+    if(/^#[0-9a-f]{6}$/.test(c2)&&c2!==c1&&Number.isFinite(an)&&an!==0){e.p.colorstyle='lineargradient';e.__gradFromAngle=true}}
+   for(const k of COLS)if(typeof e.p[k]==='string'&&e.p[k]!==' ')e.p[k]=nc(e.p[k]);
+   if('angle' in e.p&&e.p.angle!==''&&e.p.angle!=null&&!isNaN(parseFloat(e.p.angle)))e.p.angle=parseFloat(e.p.angle);
+  })}catch(err){console.warn('[load-fix]',err)}}
+ const prev=window.finishLoad||finishLoad;
+ finishLoad=function(){fix();return prev.apply(this,arguments)};
+ window.finishLoad=finishLoad;
+})();
+</script>
+
 <script id="export-drop-unused-resources">
 /* Export JSON: leave out images / animations that no cell uses */
 (function(){
@@ -4509,6 +4543,40 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
  }
  window.applyNavStyle=applyNavStyle;
  const navSel=()=>selEls().filter(e=>e.type==='navigationbutton'&&!e.locked);
+ /* read the Floor-style colours back from the button's own PNG artwork (works for any loaded .rtpage / .json) */
+ const _stc=new Map(),th=n=>n.toString(16).padStart(2,'0'),toHex=(r,g,b)=>'#'+th(r)+th(g)+th(b);
+ async function navSample(e,name){
+  const r=name&&RES.images&&RES.images[name];if(!r)return null;
+  const key=name+'|'+r.bytes.length+'|'+Math.floor(e.w);if(_stc.has(key))return _stc.get(key);
+  let out=null;
+  try{const bm=await createImageBitmap(new Blob([r.bytes],{type:r.mime||'image/png'})),cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;
+   const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
+   const K=Math.max(1,bm.width/Math.max(1,Math.floor(e.w))),y=Math.floor(bm.height/2),row=g.getImageData(0,y,Math.min(bm.width,Math.ceil(40*K)),1).data,px=x=>[row[x*4],row[x*4+1],row[x*4+2],row[x*4+3]];
+   const f=px(Math.min(Math.floor(9*K),bm.width-1));
+   if(f[3]>128){const face=toHex(f[0],f[1],f[2]);let x=0;while(x<row.length/4&&px(x)[3]<128)x++;
+    const b=px(x),d=(a,c)=>Math.abs(a[0]-c[0])+Math.abs(a[1]-c[1])+Math.abs(a[2]-c[2]);let n=0;while(x+n<row.length/4&&d(px(x+n),b)<45)n++;
+    out={face,border:toHex(b[0],b[1],b[2]),bw:d(b,f)<20?0:Math.max(0,Math.min(6,Math.round(n/K)))}}
+  }catch(_e){}
+  _stc.set(key,out);return out}
+ const hx=v=>{v=String(v==null?'':v).trim();if(/^#[0-9a-f]{3}$/i.test(v))v='#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];return /^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():''};
+ async function navRead(e){
+  const nn=String(e.p.normal_image||''),pn=String(e.p.pressed_image||''),isS=n=>/_s\.png$/i.test(n);
+  const nameN=isS(nn)?pn:nn,nameS=isS(nn)?nn:pn;
+  const [a,b]=await Promise.all([navSample(e,nameN),navSample(e,nameS)]);
+  const o={};
+  /* 1) colours from the artwork (PNG) */
+  if(a){o.normal=a.face;o.border=a.border;o.bw=a.bw}
+  if(b){o.selected=b.face;if(!a){o.border=b.border;o.bw=b.bw}}
+  if(a||b)o.selNormal=isS(nn);
+  /* 2) anything the artwork can't tell us: the button's own properties (works for plain / natively styled buttons too) */
+  if(!o.normal&&hx(e.p.normal_face_color))o.normal=hx(e.p.normal_face_color);
+  if(!o.selected&&hx(e.p.pressed_face_color))o.selected=hx(e.p.pressed_face_color);
+  const rad=parseFloat(e.p.corner_radius);if(Number.isFinite(rad)&&String(e.p.corner_radius).trim()!=='')o.radius=clamp(rad,0,30);
+  const fc=hx(e.p.fontcolor),pc=hx(e.p.pressed_fontcolor),fs=parseFloat(e.p.fontsize);
+  if(String(e.p.text||'').trim()){if(fc)o.tcolor=fc;if(pc)o.scolor=pc;if(fs>=8&&fs<=40)o.fsize=fs}
+  else if(!a&&!b){if(fc)o.tcolor=fc;if(pc)o.scolor=pc;if(fs>=8&&fs<=40)o.fsize=fs}
+  return Object.keys(o).length?o:null}
+ window.navRead=navRead;
  function dlgNavStyle(){
   const L=navSel();if(!L.length)return;const e0=L[0],multi=L.length>1;
   const o={...DEF,label:String(e0.p.text||'').trim()};
@@ -4525,14 +4593,19 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
   const $i=id=>document.getElementById(id),read=()=>({...o,label:multi?null:$i('ns_l').value,normal:$i('ns_n').value,selected:$i('ns_s').value,tcolor:$i('ns_tc').value,scolor:$i('ns_sc').value,border:$i('ns_b').value,bw:clamp(+$i('ns_bw').value||0,0,6),radius:clamp(+$i('ns_r').value||0,0,30),fsize:clamp(+$i('ns_f').value||13,8,40),selNormal:$i('ns_cur').checked,bake:$i('ns_bk').checked});
   const prev=()=>{const v=read(),W=Math.max(8,Math.floor(e0.w)),H=Math.max(8,Math.floor(e0.h)),vv={...v,label:v.bake?(v.label!=null?v.label:String(e0.p.text||'').trim()):''};$i('ns_pn').src=drawNav(W,H,vv,false).toDataURL();$i('ns_ps').src=drawNav(W,H,vv,true).toDataURL()};
   box.querySelectorAll('input').forEach(i=>i.addEventListener('input',prev));prev();
+  navRead(e0).then(v=>{if(!v||!document.getElementById('ns_ok'))return;const set=(id,val)=>{const el=$i(id);if(el&&val!==undefined)el.value=val};
+   set('ns_n',v.normal);set('ns_s',v.selected);set('ns_b',v.border);set('ns_bw',v.bw);set('ns_r',v.radius);set('ns_tc',v.tcolor);set('ns_sc',v.scolor);set('ns_f',v.fsize);
+   if($i('ns_cur'))$i('ns_cur').checked=!!v.selNormal;prev()}).catch(__dbg);
   $i('ns_ok').onclick=()=>{const v=read();try{L.forEach(e=>applyNavStyle(e,v));commit();hideDlg();refresh();toast('Floor style applied to '+L.length+' button'+(L.length>1?'s':''))}catch(err){toast('Could not apply style: '+err.message)}}
  }
  window.dlgNavStyle=dlgNavStyle;
  const _rpN=renderPane;
  renderPane=function(){_rpN();
   try{if(tab!='p')return;const L=navSel();if(!L.length)return;const pane=$('#pane');if(pane.querySelector('#nav-style-card'))return;
-   pane.insertAdjacentHTML('afterbegin','<div id="nav-style-card" style="margin:0 0 10px;padding:8px;border:1px solid var(--line);border-radius:8px"><button class="b" id="nav-style-btn" style="width:100%">🎨 Floor button style…</button><div style="font-size:11px;color:var(--mute);margin-top:4px">Tan buttons with white border, shadow and selected look</div></div>');
-   pane.querySelector('#nav-style-btn').onclick=dlgNavStyle}catch(err){__dbg(err)}};
+   pane.insertAdjacentHTML('afterbegin','<div id="nav-style-card" style="margin:0 0 10px;padding:8px;border:1px solid var(--line);border-radius:8px"><button class="b" id="nav-style-btn" style="width:100%">🎨 Floor button style…</button><div style="font-size:11px;color:var(--mute);margin-top:4px">Tan buttons with white border, shadow and selected look</div><div id="nav-style-sw" style="display:flex;gap:10px;align-items:center;font-size:11px;color:var(--mute);margin-top:6px"></div></div>');
+   pane.querySelector('#nav-style-btn').onclick=dlgNavStyle;
+   navRead(L[0]).then(v=>{const sw=document.getElementById('nav-style-sw');if(!sw||!v)return;const c=(l,col)=>col?`<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;border:1px solid var(--line);background:${col}"></i>${l} ${col}</span>`:'';
+    sw.innerHTML=c('Normal',v.normal)+c('Selected',v.selected)+c('Border',v.border)}).catch(__dbg)}catch(err){__dbg(err)}};
  renderPane();
 })();
 </script>
