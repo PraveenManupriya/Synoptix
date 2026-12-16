@@ -1414,7 +1414,7 @@ function isBlink(e){if(!preview)return false;try{const v=eff(e).can_blink;return
 const polar=(cx,cy,r,a)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
 function sector(cx,cy,r,a0,a1){const[x0,y0]=polar(cx,cy,r,a0),[x1,y1]=polar(cx,cy,r,a1);return`M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1} ${y1}Z`}
 function shape(e,p,kind,frame){const w=e.w,h=e.h,bt=+p.border_thickness||0,id='g'+e.uid,hf=bt/2;let fill='none',defs='';
- if(!frame){const c1=(preview&&!p._has&&p._st!='0')?p.color2:p.color1,c2=p.color2||c1;fill=c1||'none';
+ if(!frame){const c1=(preview&&!p._has&&p._st!='0')?(String(p.color2||'').trim()||p.color1):p.color1,c2=p.color2||c1;fill=c1||'none';
   if(/^linear/i.test(String(p.colorstyle||'').replace(/[\s_-]+/g,''))){defs=`<linearGradient id="${id}" gradientTransform="rotate(${+p.angle||0} .5 .5)"><stop offset="0" stop-color="${esc(c1)}"/><stop offset="1" stop-color="${esc(c2)}"/></linearGradient>`;fill=`url(#${id})`}
   if(/^radial/i.test(String(p.colorstyle||'').replace(/[\s_-]+/g,''))){defs=`<radialGradient id="${id}"><stop offset="0" stop-color="${esc(c1)}"/><stop offset="1" stop-color="${esc(c2)}"/></radialGradient>`;fill=`url(#${id})`}}
  const st=`fill="${fill}" stroke="${bt?esc(p.border_color||'#334155'):'none'}" stroke-width="${bt}" vector-effect="non-scaling-stroke"`;let s;
