@@ -1172,7 +1172,7 @@ const CATS=[['Text & Values',['textlabel','analogtext','digitaltext','table']],
  ['Shapes',['multistaterectangle','multistateellipse','multistatetriangle','polygon','rectangleframe','ellipseframe','triangleframe','polygonframe']],['Media',['image','digitalimage','digitalanimation']],
  ['Controls',['commandbutton','togglebutton','circularcommandbutton','incrementcommandbutton','navigationbutton','valuecommand','selectioncommand','knobcontrol','slidercontrol','verticalslidercontrol']],
  ['Indicators',['analogdial','analogfill','analogfillslider','analogwedge','rotor']],['Charts',['barchart','linechart','areachart','piechart']]];
-const ICON={textlabel:'T',analogtext:'1.5',digitaltext:'🔢',table:'▦',analogdial:'◔',analogfill:'▮',analogfillslider:'▯',analogwedge:'◕',rotor:'✣',multistaterectangle:'▬',multistateellipse:'⬬',multistatetriangle:'▲',polygon:'⬢',rectangleframe:'▭',ellipseframe:'◯',triangleframe:'△',polygonframe:'⬡',commandbutton:'🔘',togglebutton:'⏻',circularcommandbutton:'⏺',incrementcommandbutton:'➕',navigationbutton:'➡',valuecommand:'✎',selectioncommand:'☰',knobcontrol:'🎛',slidercontrol:'↔',verticalslidercontrol:'↕',image:'🖼',digitalimage:'🖼',digitalanimation:'🎞',barchart:'📊',linechart:'📈',areachart:'📉',piechart:'🥧'};
+const ICON={textlabel:'T',analogtext:'12.3',digitaltext:'🔢',table:'▦',analogdial:'◔',analogfill:'▮',analogfillslider:'▯',analogwedge:'◕',rotor:'✣',multistaterectangle:'▬',multistateellipse:'⬬',multistatetriangle:'▲',polygon:'⬢',rectangleframe:'▭',ellipseframe:'◯',triangleframe:'△',polygonframe:'⬡',commandbutton:'🔘',togglebutton:'⏻',circularcommandbutton:'⏺',incrementcommandbutton:'➕',navigationbutton:'➡',valuecommand:'✎',selectioncommand:'☰',knobcontrol:'🎛',slidercontrol:'↔',verticalslidercontrol:'↕',image:'🖼',digitalimage:'🖼',digitalanimation:'🎞',barchart:'📊',linechart:'📈',areachart:'📉',piechart:'🥧'};
 const SZ={textlabel:[140,32],analogtext:[110,34],digitaltext:[110,34],table:[360,140],analogdial:[130,130],analogfill:[40,120],analogfillslider:[40,120],analogwedge:[120,120],rotor:[100,100],multistaterectangle:[110,64],multistateellipse:[100,100],multistatetriangle:[100,90],polygon:[100,90],rectangleframe:[130,80],ellipseframe:[80,80],triangleframe:[100,90],polygonframe:[100,90],commandbutton:[120,36],navigationbutton:[120,36],incrementcommandbutton:[120,36],circularcommandbutton:[70,70],togglebutton:[120,36],valuecommand:[180,34],selectioncommand:[170,34],knobcontrol:[110,110],slidercontrol:[200,40],verticalslidercontrol:[40,200],image:[140,100],digitalimage:[100,100],digitalanimation:[100,100],barchart:[300,190],linechart:[300,190],areachart:[300,190],piechart:[210,190]};
 const FONTS=['Segoe UI','Arial','Helvetica','Verdana','Tahoma','Times New Roman','Georgia','Courier New','Consolas','Calibri'];
 const sum=a=>a.reduce((x,y)=>x+y,0),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -3611,7 +3611,15 @@ renderObjBar();startup();
   // If an image is selected and available, preserve it as the button artwork.
   const bm=await bitmapOf(name);
   const W=Math.max(1,Math.floor(el.w)),H=Math.max(1,Math.floor(el.h)),cv=mk(W,H),g=cv.getContext('2d');
-  if(bm){g.drawImage(bm,0,0,W,H);return pngOf(cv)}
+  if(bm){g.drawImage(bm,0,0,W,H);
+   {const p=el.p||{},lab=String(p.text||'').trim();
+    if(lab){const st=String(p.fontstyle||''),fs=Math.max(6,Math.min(Number(p.fontsize)||14,H*.72));
+     g.font=`${/B/i.test(st)?'bold ':''}${/I/i.test(st)?'italic ':''}${fs}px ${p.fontfamily||'Segoe UI, Arial, sans-serif'}`;
+     g.fillStyle=String(pressed?(p.pressed_fontcolor||p.fontcolor||'#ffffff'):(p.fontcolor||'#ffffff')).trim()||'#ffffff';
+     g.textAlign='center';g.textBaseline='middle';
+     if(!pressed){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=1;g.shadowOffsetY=1}
+     g.fillText(lab,W/2,H/2+.5,Math.max(1,W-14))}}
+   return pngOf(cv)}
   // No Image is a valid design choice: render a native-looking button from
   // the remaining customization properties instead of exporting no artwork.
   const p=el.p||{},face=String(pressed?(p.pressed_face_color||p.normal_face_color||''):(p.normal_face_color||'')).trim();
@@ -3674,7 +3682,7 @@ renderObjBar();startup();
    if(e.type==='digitalanimation'){const add=n=>{const r=resOf(n);if(r)wantFrames.add(r.name)};add(e.p.default_image);wantStops.add(e.p.default_image+'|'+stopFrameNo(e.p.stop_frame));
     const dt=e.p.digitaltransform;if(dt&&!Array.isArray(dt)&&(typeof dt==='string'||typeof dt==='object')){const o=typeof dt==='string'?dtFromXml(dt):dt;o&&[...(o.values||[]),...(o.boundaries||[]),o.default,o.nodata].forEach(s=>{if(!s)return;const ps=s.properties||[],im=ps.find(p=>p.name==='default_image'),sf=ps.find(p=>p.name==='stop_frame');ps.forEach(p=>p.name==='default_image'&&add(p.value));wantStops.add(((im&&im.value)||e.p.default_image)+'|'+stopFrameNo(sf&&sf.value!==''&&sf.value!==undefined?sf.value:e.p.stop_frame))})}}
    else if(e.type==='navigationbutton'){
-    for(const [n,pressed] of [[e.p.normal_image,false],[e.p.pressed_image,true]]){const k=(n||'__NO_IMAGE__')+'|'+Math.floor(e.w)+"x"+Math.floor(e.h)+'|'+(pressed?'pressed':'normal');if(GEN.btn[k]===undefined)GEN.btn[k]=await drawButton(e,n,pressed)}}
+    for(const [n,pressed] of [[e.p.normal_image,false],[e.p.pressed_image,true]]){const k=(n||'__NO_IMAGE__')+'|'+Math.floor(e.w)+"x"+Math.floor(e.h)+'|'+(pressed?'pressed':'normal')+'|'+JSON.stringify([e.p.text,e.p.fontcolor,e.p.pressed_fontcolor,e.p.fontsize,e.p.fontstyle,e.p.fontfamily]);if(GEN.btn[k]===undefined)GEN.btn[k]=await drawButton(e,n,pressed)}}
    else if(/^(rectangle|ellipse|triangle|polygon)frame$/.test(e.type)){GEN.shape[e.uid]=await drawFrame(e)}
    else if(e.type==='valuecommand'){GEN.ctl[e.uid]={n:drawControl(e,false),p:drawControl(e,true)}}
   }
@@ -3731,7 +3739,7 @@ renderObjBar();startup();
    if(e){
     if(e.type==='digitalanimation'){add('animated_image',animImageFor(e.p.speed!==undefined&&e.p.speed!==null?e.p.speed:1,e.p.default_image,e.p.stop_frame))}
     else if(e.type==='navigationbutton'){
-     const k=(n,pressed)=>GEN.btn[(n||'__NO_IMAGE__')+'|'+Math.floor(e.w)+"x"+Math.floor(e.h)+'|'+(pressed?'pressed':'normal')]||null;
+     const k=(n,pressed)=>GEN.btn[(n||'__NO_IMAGE__')+'|'+Math.floor(e.w)+"x"+Math.floor(e.h)+'|'+(pressed?'pressed':'normal')+'|'+JSON.stringify([e.p.text,e.p.fontcolor,e.p.pressed_fontcolor,e.p.fontsize,e.p.fontstyle,e.p.fontfamily])]||null;
      setGeneratedImage('button_image',k(e.p.normal_image,false));
      setGeneratedImage('pressed_button_image',k(e.p.pressed_image,true));
     }
@@ -4465,7 +4473,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
 /* Navigation Button "Floor button" style: renders normal + selected (pressed) artwork as real PNG resources
    and assigns them to normal_image / pressed_image, so it stays 100% native (.rtpage / JSON export compatible). */
 (function(){
- const DEF={label:'',normal:'#ad998b',selected:'#d6c7b5',tcolor:'#ffffff',scolor:'#333333',fsize:13,radius:4,border:'#ffffff',bw:2,selNormal:false,bake:true};
+ const DEF={label:'',normal:'#ad998b',selected:'#d6c7b5',tcolor:'#ffffff',scolor:'#333333',fsize:13,radius:4,border:'#ffffff',bw:2,selNormal:false,bake:false};
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const hex=c=>{c=String(c||'').trim();let m=/^#?([0-9a-f]{6})$/i.exec(c);return m?m[1]:'ad998b'};
  const shade=(c,a)=>{const h=hex(c),n=[0,2,4].map(i=>clamp(parseInt(h.substr(i,2),16)+a,0,255));return '#'+n.map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -4496,6 +4504,8 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
   e.p.normal_image=o.selNormal?nS:nN;e.p.pressed_image=o.selNormal?nN:nS;
   e.p.normal_face_color=' ';e.p.corner_radius=String(oo.radius);
   if(o.bake){e.p.text=' ';e.p.pressed_text=' '}
+  else{if(o.label!=null&&String(o.label).trim()!=='')e.p.text=String(o.label);
+   e.p.fontcolor=o.tcolor;e.p.pressed_fontcolor=o.scolor;e.p.fontsize=o.fsize;e.p.fontstyle='B';e.p.fontfamily='Segoe UI'}
  }
  window.applyNavStyle=applyNavStyle;
  const navSel=()=>selEls().filter(e=>e.type==='navigationbutton'&&!e.locked);
@@ -4509,7 +4519,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
   ${F('ns_n','Normal color','color',o.normal)}${F('ns_s','Selected color','color',o.selected)}${F('ns_tc','Text color','color',o.tcolor)}${F('ns_sc','Selected text color','color',o.scolor)}${F('ns_b','Border color','color',o.border)}
   ${F('ns_bw','Border width','number',o.bw,'min="0" max="6"')}${F('ns_r','Corner radius','number',o.radius,'min="0" max="30"')}${F('ns_f','Font size','number',o.fsize,'min="8" max="40"')}
   <label style="display:block;margin:6px 0"><input type="checkbox" id="ns_cur"> This is the <b>current page</b> button (selected look as normal)</label>
-  <label style="display:block;margin:6px 0"><input type="checkbox" id="ns_bk" checked> Put the label inside the image (native style)</label></div>
+  <label style="display:block;margin:6px 0"><input type="checkbox" id="ns_bk"> Bake the label into the image (old behaviour - copies then keep the same text)</label></div>
   <div style="flex:1;min-width:150px;background:#dedfa5;border-radius:6px;padding:12px;text-align:center"><div style="font-size:11px;color:#555;margin-bottom:4px">Normal</div><img id="ns_pn" style="max-width:100%"><div style="font-size:11px;color:#555;margin:10px 0 4px">Selected / pressed</div><img id="ns_ps" style="max-width:100%"></div></div>
   <div class="acts"><button class="b" id="ns_ok">Apply</button><button class="b" data-x="1">Cancel</button></div>`);
   const $i=id=>document.getElementById(id),read=()=>({...o,label:multi?null:$i('ns_l').value,normal:$i('ns_n').value,selected:$i('ns_s').value,tcolor:$i('ns_tc').value,scolor:$i('ns_sc').value,border:$i('ns_b').value,bw:clamp(+$i('ns_bw').value||0,0,6),radius:clamp(+$i('ns_r').value||0,0,30),fsize:clamp(+$i('ns_f').value||13,8,40),selNormal:$i('ns_cur').checked,bake:$i('ns_bk').checked});
