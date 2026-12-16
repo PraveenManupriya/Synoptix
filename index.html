@@ -1266,7 +1266,7 @@ function selApply(e){const L=itemsOf(e.p.item_list),R=rtOf(e);if(!L.length){toas
 
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
 function newId(type){let n=1;const used=new Set(S.els.map(e=>e.p.id));while(used.has(type+'_'+n))n++;return type+'_'+n}
-function mkEl(type,x,y){const [w,h]=SZ[type]||[120,60],p=defaults(type);p.id=newId(type);if(/^(textlabel|text|label|analogtext|valuecommand|selectioncommand)$/.test(type))p.nodatatext='No Data';if(type=='digitaltext')p.digitaltransform=[{state:'',_nodata:true,text:'No Data'}];const e={uid:'u'+uidn++,type,x:0,y:0,w,h,rot:0,locked:false,p};
+function mkEl(type,x,y){const [w,h]=SZ[type]||[120,60],p=defaults(type);p.id=newId(type);if(type=='multistaterectangle')p.color1='#f5f5f6';if(/^(textlabel|text|label|analogtext|valuecommand|selectioncommand)$/.test(type))p.nodatatext='No Data';if(type=='digitaltext')p.digitaltransform=[{state:'',_nodata:true,text:'No Data',fontcolor:'#5E6F84'}];if(/^multistate|^polygon$/.test(type))p.digitaltransform=[{state:'',_nodata:true,color1:type=='multistaterectangle'?'#f5f5f6':'#5E6F84'}];const e={uid:'u'+uidn++,type,x:0,y:0,w,h,rot:0,locked:false,p};
  if(type=='table'){e.w=sum(p.tcols);e.h=sum(p.trows)}e.x=Math.max(0,gs(x-e.w/2));e.y=Math.max(0,gs(y-e.h/2));return e}
 function addEl(type,x,y){const e=mkEl(type,x,y);S.els.push(e);sel=[e.uid];commit();refresh();return e}
 function getProp(e,n){switch(n){case'width':return Math.round(e.w);case'height':return Math.round(e.h);case'top':return Math.round(e.y);case'left':return Math.round(e.x);case'rotation':return e.rot;case'editor.visible':return e.p[n]!==false}return e.p[n]}
@@ -1405,7 +1405,7 @@ function tlText(e,p){if(preview&&!p.is_label){const pt=ptParse(p.property)[0];if
   if(isDig(pt.type))t=(v==1&&v!=='')?'On':(v==0&&v!=='')?'Off':String(v);else if(typeof v==='number')t=v.toFixed(1);else t=String(v);
   if(isOn(p.has_units)&&typeof v==='number'&&!isDig(pt.type)){const u=p.units||(window.pvUnit?window.pvUnit(pt.name):'');if(u)t+=' '+u}return t}}return p.text||p.nodatatext||''}
 const INHERIT_PROPS=new Set(['default_image']); // state fields left empty follow the cell's own value
-function eff(e){const p={...e.p},st=simState(e),dt=Array.isArray(p.digitaltransform)?p.digitaltransform:[],nd=!!(preview&&window.pvNoData&&window.pvNoData(ptParse(e.p.property)[0])),o=preview?(nd?(()=>{const x=dt.find(s=>s&&s._nodata);if(!x)return undefined;const r={};Object.entries(x).forEach(([k,v])=>{if(k!=='_nodata'&&k!=='state'&&v!==''&&v!==undefined&&v!==null)r[k]=v});return Object.keys(r).length?r:undefined})():dt.find(s=>s&&!s._nodata&&String(s.state)==String(st))):undefined;let ov=null;/* State / Overrides data is applied in Preview only; the design canvas shows the cell's own properties */if(o){Object.assign(p,o);INHERIT_PROPS.forEach(k=>{if(k in o&&(o[k]===''||o[k]==null))p[k]=e.p[k]})}else if(preview&&NDT.is(p.digitaltransform)){try{ov=NDT.overrides(e,st,nd)}catch(x){__dbg(x)}if(ov)Object.assign(p,ov)}p._st=String(st);p._has=!!o||!!ov;
+function eff(e){const p={...e.p},st=simState(e),dt=Array.isArray(p.digitaltransform)?p.digitaltransform:[],nd=!!(preview&&window.pvNoData&&window.pvNoData(ptParse(e.p.property)[0])),o=preview?(nd?(()=>{const x=dt.find(s=>s&&s._nodata);if(!x)return undefined;const r={};Object.entries(x).forEach(([k,v])=>{if(k!=='_nodata'&&k!=='state'&&v!==''&&v!==undefined&&v!==null)r[k]=v});return Object.keys(r).length?r:undefined})():dt.find(s=>s&&!s._nodata&&String(s.state)==String(st))):undefined;let ov=null;/* State / Overrides data is applied in Preview only; the design canvas shows the cell's own properties */if(o){Object.assign(p,o);INHERIT_PROPS.forEach(k=>{if(k in o&&(o[k]===''||o[k]==null))p[k]=e.p[k]})}else if(preview&&NDT.is(p.digitaltransform)){try{ov=NDT.overrides(e,st,nd)}catch(x){__dbg(x)}if(ov)Object.assign(p,ov)}if(nd&&!(o&&o.fontcolor)&&!(ov&&ov.fontcolor))p.fontcolor='#5E6F84';if(nd&&'color1' in p&&!(o&&o.color1)&&!(ov&&ov.color1))p.color1=p.color2=e.type=='multistaterectangle'?'#f5f5f6':'#5E6F84';p._st=String(st);p._has=!!o||!!ov;
  // Design view always shows the cell's own image (what the Image box edits); state images apply in Preview only
  if(!preview&&(e.type==='image'||e.type==='digitalimage'||e.type==='digitalanimation'))p.default_image=e.p.default_image;
  return p}
@@ -1617,7 +1617,7 @@ page.addEventListener('pointerdown',ev=>{
      if(ue.type=='pointerup'){try{btnPreviewAction(e)}catch(x){try{__dbg(x)}catch(_){}}}renderCanvas()};
     addEventListener('pointerup',up);addEventListener('pointercancel',up);return}
    if(e.type=='togglebutton'){R.on=!R.on;try{btnPreviewAction(e,R.on)}catch(x){try{__dbg(x)}catch(_){}}}
-   else if(/^multistate|^rotor|^digital|^polygon$|frame$/.test(e.type)){const st=['0','1',...dtStates(e.p.digitaltransform)].filter((v,i,a)=>a.indexOf(v)==i),i=st.indexOf(R.state);R.state=st[(i+1)%st.length]}renderCanvas()}return}
+   else if((/^multistate|^rotor|^digital|^polygon$|frame$/.test(e.type))&&(e.type==='digitalimage'||ptParse(e.p.property).length)){const set=e.type==='digitalimage'?dtStates(e.p.digitaltransform):[],st=(set.length?set:['0','1',...dtStates(e.p.digitaltransform)]).filter((v,i,a)=>a.indexOf(v)==i),i=st.indexOf(R.state);R.state=st[(i+1)%st.length]}renderCanvas()}return}
  const start=pt(ev);
 if(t.dataset.gh){const[sx,sy]=t.dataset.gh.split(',').map(Number),B=grpBounds();if(!B)return;ev.preventDefault();ev.stopPropagation();
   const O=grpEls().map(e=>({e,x:e.x,y:e.y,w:e.w,h:e.h,tc:e.p.tcols&&JSON.parse(JSON.stringify(e.p.tcols)),tr:e.p.trows&&JSON.parse(JSON.stringify(e.p.trows))}));
@@ -2249,7 +2249,59 @@ function dlgSettings(tab0){const tabs=['Application','Server','Simulator'];
   }
   return all};
  const typeName=v=>({0:'AI',1:'AO',2:'AV',3:'DI',4:'DO',5:'DV',13:'MI',14:'MO',19:'MV'}[Number(v)]||String(v||'AI'));
- const downloadBuiltIn=async(base)=>{
+ const downloadExeStyle=async(base)=>{
+  const app='/api/'+encodeURIComponent(SV.app||'IBMS')+'/';
+  const hide=e=>String(e&&e.message||e).replace(/(apikey=)[^&\s"']*/gi,'$1***').slice(0,300);
+  const pick=(r,names)=>{for(const n of names){const k=Object.keys(r).find(k=>k.toLowerCase()===n);if(k&&r[k]!==null&&String(r[k]).trim())return String(r[k]).trim()}return''};
+  const notes=[];
+  // Systems are grouped by their key, so two systems with the same name stay separate.
+  const group=(rows,field,keyField,kind)=>{
+   const m=new Map();
+   rows.forEach(r=>{const n=String(r[field]||'').trim(),id=(keyField&&r[keyField])||n;if(!id)return;
+    if(!m.has(id))m.set(id,{kind,name:n||kind+' '+id,sub:'',points:[],key:String(id)});
+    if(r.PointName)m.get(id).points.push({name:String(r.PointName),type:typeName(r.DataType)})});
+   return [...m.values()];
+  };
+  setMsg('Downloading equipment points\u2026',true);
+  const eq=await fetchAll(base,app+'RTEditorDownloadEquipmentPointData');
+  if(!eq.length)throw new Error('RTEditorDownloadEquipmentPointData: Result is empty');
+  setMsg('Downloading system points\u2026',true);
+  let sys=[];
+  try{sys=await fetchAll(base,app+'RTEditorDownloadSystemPointData')}catch(e){notes.push(hide(e))}
+  const systems=group(sys,'SystemName','SystemKey','Systems');
+  // The point service cannot return a system that has no points, so compare with the system list.
+  try{
+   setMsg('Checking the system list\u2026',true);
+   let list=[];
+   try{list=await fetchAll(base,app+'IBMSMonitorPageConfiguration/AllSystemPointAndEquipmentCountV5')}catch(e){}
+   if(!list.length)list=await fetchAll(base,SV.systemRoute||app+'IBMSMonitorPageConfiguration/All');
+   const have=new Map();systems.forEach(t=>have.set(t.name,(have.get(t.name)||0)+1));
+   const seen=new Set();
+   for(const r of list){
+    const key=pick(r,['mpconfigkey']),name=pick(r,['configurationname','systemname','monitorpagename','name','title']);
+    if(key){if(seen.has(key))continue;seen.add(key)}
+    if(!name)continue;
+    if(have.get(name)>0){have.set(name,have.get(name)-1);continue}
+    const t={kind:'Systems',name,sub:'',points:[],key};systems.push(t);
+    if(!sys.length&&key){
+     try{const rows=await fetchAll(base,app+'IBMSMonitorPage/SystemPointsV5',{MPConfigKey:key,AssetGroupKey:0});
+      t.points=rows.map(p=>({name:pick(p,['pointname','systempointname','displayname','name','pointid']),type:typeName(pick(p,['datatype','pointtype','pointdatatype']))})).filter(p=>p.name)}
+     catch(e){notes.push(name+': '+hide(e))}
+    }
+   }
+   if(list.length)notes.push('Server system list: '+list.length+'.');
+  }catch(e){notes.push('System list check failed: '+hide(e))}
+  // Object type names must be unique in the picker.
+  const count=new Map();systems.forEach(t=>count.set(t.name,(count.get(t.name)||0)+1));
+  systems.forEach(t=>{if(count.get(t.name)>1&&t.key)t.name+=' ('+t.key+')'});
+  const empty=systems.filter(t=>!t.points.length).length;
+  if(empty)notes.push(empty+' system(s) have no points.');
+  window.__sysNote=notes.length?' '+[...new Set(notes)].slice(0,3).join(' '):'';
+  const out=[...group(eq,'AssetType',null,'Equipment'),...systems];out.forEach(t=>delete t.key);
+  return out;
+ };
+ 
+const downloadBuiltIn=async(base)=>{
   const templateUrl=makeApiUrl(base,SV.templateRoute||'/api/IBMS/IBMSSCADATemplate/AllEx',apiParams());
   // Start the bulk points request at the same time as the template list (they are independent).
   const bulkP=/\{key\}/i.test(SV.pointRoute||'')?Promise.resolve(null):fetchAll(base,SV.pointRoute||'/api/IBMS/IBMSPointTemplate/All').catch(()=>null);
@@ -2292,7 +2344,20 @@ function dlgSettings(tab0){const tabs=['Application','Server','Simulator'];
    }
   };
   await Promise.all(Array.from({length:Math.min(concurrency,master.length)},()=>worker()));
-  return result.filter(x=>x&&x.name);
+  const out=result.filter(x=>x&&x.name);
+  // Systems come from IBMSMonitorPageConfiguration. A failure here must not lose the equipment templates.
+  window.__sysNote='';
+  try{setMsg('Loading systems\u2026',true);
+   const rows=await fetchAll(base,SV.systemRoute||'/api/IBMS/IBMSMonitorPageConfiguration/All');
+   const pick=(r,names)=>{for(const n of names){const k=Object.keys(r).find(k=>k.toLowerCase()===n);if(k&&typeof r[k]==='string'&&r[k].trim())return r[k].trim()}return''};
+   const seen=new Set();let added=0;
+   rows.forEach(r=>{const name=pick(r,['systemname','system','monitorpagename','pagename','displayname','title','name','menuname']);
+    if(!name||seen.has(name.toLowerCase()))return;seen.add(name.toLowerCase());added++;
+    out.push({kind:'Systems',name,sub:pick(r,['description','systemtype','category']),points:[]})});
+   if(rows.length&&!added)window.__sysNote=' No system name field found. Fields: '+Object.keys(rows[0]).join(', ');
+   else if(!rows.length)window.__sysNote=' The systems route returned no rows.';
+  }catch(e){window.__sysNote=' Systems failed: '+String(e&&e.message||e).replace(/(apikey=)[^&\s"']*/gi,'$1***').slice(0,300)}
+  return out;
  };
  if(tab0=='Server'){
   const dl=field('s_dl');if(dl)dl.onclick=async()=>{
@@ -2302,9 +2367,9 @@ function dlgSettings(tab0){const tabs=['Application','Server','Simulator'];
    try{
     let L;
     if(SV.tplUrl){const url=SV.tplUrl.replace(/\{server\}/gi,base).replace(/\{app\}/gi,encodeURIComponent(SV.app));const raw=await fetchJson(url);L=normalizeTemplates(raw)}
-    else L=await downloadBuiltIn(base);
+    else L=await downloadExeStyle(base);
     if(!L.length)throw new Error('No valid templates found. Verify IBMSSCADATemplate/AllEx and IBMSPointTemplate/All routes and their JSON field names.');
-    useTemplates(L,false);SV.tplSrc='server';saveSV();PX=null;pxDraw();syncTpl();connsAdd();renderSaved();const c=k=>L.filter(x=>x.kind==k).length;setMsg('Downloaded '+L.length+' templates (Equipment '+c('Equipment')+' · Systems '+c('Systems')+') in '+((performance.now()-DLS.t0)/1000).toFixed(1)+' s \u00b7 '+DLS.reqs+' requests \u00b7 '+(DLS.bytes/1048576).toFixed(1)+' MB.',true);toast('Downloaded '+L.length+' IBMS templates');
+    useTemplates(L,false);SV.tplSrc='server';saveSV();PX=null;pxDraw();syncTpl();connsAdd();renderSaved();const c=k=>L.filter(x=>x.kind==k).length;setMsg('Downloaded '+L.length+' templates (Equipment '+c('Equipment')+' · Systems '+c('Systems')+') in '+((performance.now()-DLS.t0)/1000).toFixed(1)+' s \u00b7 '+DLS.reqs+' requests \u00b7 '+(DLS.bytes/1048576).toFixed(1)+' MB.'+(window.__sysNote||''),true);toast('Downloaded '+L.length+' IBMS templates');
    }catch(err){const m=String(err&&err.message||err).replace(/(apikey=)[^&\s"']*/gi,'$1***');console.error('[SCADA IBMS download]',m);setMsg('Download failed: '+m,false)}
   };
   const eye=field('s_eye');if(eye)eye.onclick=()=>{const k=field('s_key');if(k)k.type=k.type==='password'?'text':'password'};
@@ -3852,6 +3917,19 @@ renderObjBar();startup();
 })();
 </script>
 
+<script id="nodata-rect-color">
+/* After any load: an empty No Data State Color 1 on a Color Rectangle is filled with #f5f5f6 */
+(function(){
+ const C='#f5f5f6',N='digitaltransform';
+ function fill(){(S.els||[]).forEach(e=>{try{if(!e||e.type!=='multistaterectangle'||!e.p)return;const v=e.p[N];
+   if(NDT.is(v)){const m=NDT.open(v);if(m&&!NDT.getRaw(m,'nodata','color1'))NDT.setDS(e,N,'nodata','color1',C,'color');return}
+   if(v&&!Array.isArray(v))return;const a=Array.isArray(v)?v.slice():[],i=a.findIndex(x=>x&&x._nodata);
+   if(i<0)a.push({state:'',_nodata:true,color1:C});else if(!a[i].color1)a[i]={...a[i],color1:C};e.p[N]=a}catch(err){console.warn('[nodata-color]',err)}})}
+ const prev=window.finishLoad||finishLoad;
+ finishLoad=function(){fill();return prev.apply(this,arguments)};
+ window.finishLoad=finishLoad;
+})();
+</script>
 <script id="export-drop-unused-resources">
 /* Export JSON: leave out images / animations that no cell uses */
 (function(){
@@ -4330,7 +4408,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
   try{if(Array.isArray(dt))dt.forEach(s=>s&&s.state!==''&&set.add(String(s.state)));
    else if(dt&&NDT.is(dt)){const m=NDT.open(dt);if(m){const c=NDT.count(m);for(let i=0;i<c;i++){const v=NDT.stateValue(m,'v'+i);if(v!=='')set.add(String(v))}}}}catch(x){__dbg(x)}
   return[...set]}
- const tplSet=()=>{const T=curTemplate();return T?new Set(T.points.map(p=>String(p.name).trim().toLowerCase())):null};
+ const tplSet=()=>{const T=curTemplate();return T&&T.points.length?new Set(T.points.map(p=>String(p.name).trim().toLowerCase())):null};
  window.pvNoData=pt=>!!(pt&&PV[pt.name]&&PV[pt.name].nodata);
  window.pvInTpl=pt=>{const N=tplSet();return !N||!pt||N.has(String(pt.name).trim().toLowerCase())};
  function collect(){const m=new Map();
