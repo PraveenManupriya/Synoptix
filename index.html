@@ -1076,7 +1076,11 @@ label:has(>input[type=checkbox]){cursor:pointer}
 </Styles>
 </script>
 <script type="text/xml" id="x-ver"><version id='1.42'>
+<description id='1.61' date='2026-12-16'>Undo/Redo now first records any pending property edit (e.g. Button Color picked from the colour picker) so the edit itself can be undone; live pane edits are also committed to history 0.5s after the last change.</description>
+<description id='1.60' date='2026-12-16'>Fixed Undo/Redo while a Properties field (e.g. Navigation Button label/image) has focus: Ctrl+Z / Ctrl+Y now use the editor history instead of the browser's field undo, so history no longer gets out of sync.</description>
 <description id='1.59' date='2026-12-15'>Fix: desktop tool error "An item with the same key has already been added" when opening / exporting a saved .rtpage. Before every save/export the editor now removes duplicate keys: duplicate cell IDs are renumbered, duplicate Selection item values and duplicate State/Overrides values are fixed, duplicate &lt;Property name&gt; entries inside a cell are collapsed, and image names that differ only by letter case are not written twice.</description>
+<description id='1.59' date='2026-12-16'>Removed the Navigation Button "Floor button style" panel and dialog. Navigation Button keeps only its native properties (Normal/Pressed Image, colour, radius, label).</description>
+<description id='1.58' date='2026-12-16'>Navigation Button: a default bevel border (white to grey with a thin inner line, as in the floor buttons' reference) is shown while no Normal/Pressed Image is set; it is also what the JSON export renders for an image-less button; as soon as an image is assigned the editor border is removed so only the image artwork is visible.</description>
 <description id='1.57' date='2026-12-15'>State/Overrides: cells with editor-made states now have a No Data State block (Text / Font Color / Blinking ... the cell's state properties). It is saved to .rtpage as a native &lt;NoData&gt; element and to JSON as "nodata", and re-opens in the editor after import. Preview Console: new No data toggle per point to test the No Data State.</description>
 <description id='1.56' date='2026-12-14'>Image / Image Switch / Animation cells with image set to None are now fully transparent (no grey placeholder box or text). Fix: typing a Boundary Value in the Analog State Editor (Image Switch etc. bound to an analog point) overwrote the whole State/Overrides table with that number (e.g. "18") and the panel then showed "Could not parse this state table". Files already damaged this way load again as an empty state table.</description>
 <description id='1.55' date='2026-12-14'>Preview: State/Overrides of Image Switch etc. now also follow multistate/analog/text points (value matched to the state value). Fix: image pickers (Browse/Upload/Remove) inside State/Overrides of Image Switch now write to the state instead of the cell's default image. Fix: thumbnail always a valid 320x200 PNG; image resources checked on save/upload and unsupported formats converted to PNG (WIC error in desktop tool).</description>
@@ -1228,7 +1232,7 @@ let saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>{try{if(O
  clearTimeout(idbT);IDBA.del().catch(__dbg);localStorage.setItem('scada_editor_autosave',snapState())}catch(err){if(!autosave.warnedQ){autosave.warnedQ=1;toast('Autosave failed (browser storage full) - use Save (Ctrl+S)')}}},600)}
 const commit=()=>{const s=snapState();if(s===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(s);hi=hist.length-1;if(hist.length>(S.els.length>150?25:100)){hist.shift();hi--}let tot=0;for(const h of hist)tot+=h.length;while(hist.length>5&&hi>0&&tot>30e6){tot-=hist[0].length;hist.shift();hi--}autosave()};
 const restore=s=>{const fp=e=>JSON.stringify([e.x,e.y,e.w,e.h,e.rot,e.locked,e.p]),prev=new Map(S.els.map(e=>[e.uid,fp(e)]));const o=JSON.parse(s);S.els=o.els;S.els.forEach(e=>{const r=RAWS[e.uid];if(r)Object.assign(e,r)});S.page=o.page;if(o.zoom)S.zoom=o.zoom;const chg=S.els.filter(e=>prev.get(e.uid)!==fp(e)).map(e=>e.uid);sel=chg.length&&chg.length<=60?chg:sel.filter(u=>byUid(u));if(RT.tedit&&!byUid(RT.tedit))RT.tedit=null;if(RT.tedit&&RT.tsel){const te=byUid(RT.tedit),R=te&&te.p.tcells?te.p.tcells.length-1:0,C=te&&te.p.tcells&&te.p.tcells[0]?te.p.tcells[0].length-1:0,cl=(v,m)=>Math.max(0,Math.min(m,v));RT.tsel.ar=cl(RT.tsel.ar,R);RT.tsel.fr=cl(RT.tsel.fr,R);RT.tsel.ac=cl(RT.tsel.ac,C);RT.tsel.fc=cl(RT.tsel.fc,C)}refresh()};
-const flushNudge=()=>{if(act._nt){clearTimeout(act._nt);act._nt=0;commit()}};const undo=()=>{flushNudge();if(hi>0){hi--;restore(hist[hi])}},redo=()=>{flushNudge();if(hi<hist.length-1){hi++;restore(hist[hi])}};
+const flushNudge=()=>{if(act._nt){clearTimeout(act._nt);act._nt=0;commit()}};const undo=()=>{flushNudge();commit();if(hi>0){hi--;restore(hist[hi])}},redo=()=>{flushNudge();commit();if(hi<hist.length-1){hi++;restore(hist[hi])}};
 const byUid=u=>S.els.find(e=>e.uid==u),selEls=()=>sel.map(byUid).filter(Boolean),free=()=>selEls().filter(e=>!e.locked);
 const gs=v=>S.page.snap?Math.round(v/(S.page.gs||10))*(S.page.gs||10):Math.round(v);
 const rtOf=e=>rst[e.uid]||(rst[e.uid]={state:'0',on:false});
@@ -1438,7 +1442,7 @@ function tableHTML(e,edit){tblFix(e.p);const p=e.p,T=p.tcells,bt=p.show_grid===f
   h+=`<td data-r="${r}" data-c="${ci}"${c.pt?' data-pt="1"':''}${c.rs>1?` rowspan="${c.rs}"`:''}${c.cs>1?` colspan="${c.cs}"`:''} style="${st}">${esc(cellText(e,r,ci,c))}</td>`});h+='</tr>'});return h+'</table>'}
 function inner(e){const p=eff(e),R=rtOf(e),bt=+p.border_thickness||0,fieldCss=`${FS(p,noBg(p.back_color))}justify-content:${JC(p)};${p.back_color?`background:${esc(p.back_color)};`:''}${isOn(p.has_border)?'border:1px solid #6b7280;':''}padding:0 ${+p.margin||4}px;`;
  const sample=(+((+(p.min_input||0)+ +(p.max_input||100))*.65)).toFixed(0),t=e.type;
- const btnCss=()=>{const pr=(R.on&&t=='togglebutton')||!!R.down,prT=R.on&&t=='togglebutton',img=(pr&&p.pressed_image)?p.pressed_image:p.normal_image,face=String(pr?(p.pressed_face_color||''):(p.normal_face_color||'')).trim(),rad=t=='circularcommandbutton'?'50%':((p.corner_radius==null||p.corner_radius==='')&&t!='navigationbutton'?3:(+p.corner_radius||0))+'px';return`${face?`background-color:${esc(face)};`:(t=='navigationbutton'?'background-color:transparent;':`background-image:linear-gradient(${pr?'#cbd5e1,#e2e8f0':'#fafbfc,#e2e5ea'});`)}${FS({...p,fontcolor:prT?p.pressed_fontcolor:p.fontcolor})}${t=='navigationbutton'?'border:0;':'border:1px solid #94a3b8;'}border-radius:${rad};justify-content:center;${img?`background-image:url(${esc(resUrl(img))});background-repeat:no-repeat;background-size:100% 100%;background-position:center;`:''}`};
+ const btnCss=()=>{const pr=(R.on&&t=='togglebutton')||!!R.down,prT=R.on&&t=='togglebutton',img=(pr&&p.pressed_image)?p.pressed_image:p.normal_image,face=String(pr?(p.pressed_face_color||''):(p.normal_face_color||'')).trim(),rad=t=='circularcommandbutton'?'50%':((p.corner_radius==null||p.corner_radius==='')&&t!='navigationbutton'?3:(+p.corner_radius||0))+'px';return`${face?(t=='navigationbutton'&&!img?'':`background-color:${esc(face)};`):(t=='navigationbutton'?(img?'background-color:transparent;':''):`background-image:linear-gradient(${pr?'#cbd5e1,#e2e8f0':'#fafbfc,#e2e5ea'});`)}${FS({...p,fontcolor:prT?p.pressed_fontcolor:p.fontcolor})}${t=='navigationbutton'?(img?'border:0;box-shadow:none;outline:0;':`border:3px solid transparent;background:linear-gradient(${esc(face||(pr?'#cbd5e1':'#e5e7eb'))},${esc(face||(pr?'#cbd5e1':'#e5e7eb'))}) padding-box,linear-gradient(90deg,#fff,#8f8f8f) border-box;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);`):'border:1px solid #94a3b8;'}border-radius:${rad};justify-content:center;${img?`background-image:url(${esc(resUrl(img))});background-repeat:no-repeat;background-size:100% 100%;background-position:center;`:''}`};
  const dial=(knob)=>{const n=+p.tick_count||0,a0=+p.min_angle||-135,a1=+p.max_angle||135,k=(+p.scale||100)/100,ang=a0+(a1-a0)*anaFrac(e,p);let s=`<circle cx="50" cy="50" r="${48*k}" fill="${esc(knob?p.outer_color:p.inner_rim_color||'#cbd5e1')}" stroke="${esc(p.outer_rim_color||'#64748b')}" stroke-width="2"/>`;if(!knob)s+=`<circle cx="50" cy="50" r="${40*k}" fill="${esc(p.outer_color||'#e2e8f0')}"/>`;
   for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/Math.max(n,1),[x0,y0]=polar(50,50,(knob?44:38)*k,a),[x1,y1]=polar(50,50,(knob?48:33)*k,a);s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${esc(p.tick_color||'#475569')}" stroke-width="1.5"/>`}
   if(knob)s+=`<circle cx="50" cy="50" r="${30*k}" fill="${esc(p.inner_color||'#475569')}"/>`;const[nx,ny]=polar(50,50,(knob?26:34)*k,ang);s+=`<line x1="50" y1="50" x2="${nx}" y2="${ny}" stroke="${esc(knob?p.mark_color||'#fff':p.inner_color||'#dc2626')}" stroke-width="${knob?3:2.5}" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="${esc(knob?p.mark_color||'#fff':p.inner_color||'#dc2626')}"/>`;return`<svg viewBox="0 0 100 100">${s}</svg>`};
@@ -3629,7 +3633,10 @@ renderObjBar();startup();
   const bw=Math.max(1,Math.min(2,Math.round(Math.min(W,H)/36)));
   g.save();g.beginPath();
   if(g.roundRect)g.roundRect(bw/2,bw/2,Math.max(1,W-bw),Math.max(1,H-bw),radius);else g.rect(bw/2,bw/2,Math.max(1,W-bw),Math.max(1,H-bw));
-  g.fillStyle=fill;g.fill();g.lineWidth=bw;g.strokeStyle=String(p.border_color||'#8b929c');g.stroke();g.restore();
+  g.fillStyle=fill;g.fill();g.restore();
+  {const B=3,lg=g.createLinearGradient(0,0,W,0);lg.addColorStop(0,'#ffffff');lg.addColorStop(1,'#8f8f8f');
+   g.save();g.lineWidth=B;g.strokeStyle=lg;g.beginPath();const r1=Math.max(0,radius);if(g.roundRect)g.roundRect(B/2,B/2,Math.max(1,W-B),Math.max(1,H-B),r1);else g.rect(B/2,B/2,Math.max(1,W-B),Math.max(1,H-B));g.stroke();
+   g.lineWidth=1;g.strokeStyle='rgba(0,0,0,.35)';g.beginPath();if(g.roundRect)g.roundRect(B+.5,B+.5,Math.max(1,W-2*B-1),Math.max(1,H-2*B-1),Math.max(0,r1-B));else g.rect(B+.5,B+.5,Math.max(1,W-2*B-1),Math.max(1,H-2*B-1));g.stroke();g.restore()}
   const style=String(p.fontstyle||''),fs=Math.max(6,Math.min(Number(p.fontsize)||14,H*.72));
   g.font=`${/B/i.test(style)?'bold ':''}${/I/i.test(style)?'italic ':''}${fs}px ${p.fontfamily||'Segoe UI, Arial, sans-serif'}`;
   g.fillStyle=String(pressed?(p.pressed_fontcolor||p.fontcolor||'#111827'):(p.fontcolor||'#111827')).trim()||'#111827';
@@ -4530,112 +4537,6 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
  scroll.addEventListener('drop',ev=>{const fl=[...(ev.dataTransfer&&ev.dataTransfer.files||[])].filter(f=>/\.gif$/i.test(f.name)||f.type==='image/gif');if(!fl.length)return;const p=pt(ev);importGifs(fl,p.x,p.y)});
 })();
 </script>
-<script id="nav-floor-style">
-/* Navigation Button "Floor button" style: renders normal + selected (pressed) artwork as real PNG resources
-   and assigns them to normal_image / pressed_image, so it stays 100% native (.rtpage / JSON export compatible). */
-(function(){
- const DEF={label:'',normal:'#ad998b',selected:'#d6c7b5',tcolor:'#ffffff',scolor:'#333333',fsize:13,radius:4,border:'#ffffff',bw:2,selNormal:false,bake:false};
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const hex=c=>{c=String(c||'').trim();let m=/^#?([0-9a-f]{6})$/i.exec(c);return m?m[1]:'ad998b'};
- const shade=(c,a)=>{const h=hex(c),n=[0,2,4].map(i=>clamp(parseInt(h.substr(i,2),16)+a,0,255));return '#'+n.map(x=>x.toString(16).padStart(2,'0')).join('')};
- const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
- function drawNav(W,H,o,selected){
-  const K=2,cv=document.createElement('canvas');cv.width=Math.max(1,Math.floor(W*K));cv.height=Math.max(1,Math.floor(H*K));
-  const g=cv.getContext('2d');g.scale(K,K);
-  const bw=o.bw,x=bw/2+.5,y=bw/2+.5,w=Math.max(2,W-bw-2),h=Math.max(2,H-bw-3.5),r=Math.min(o.radius,w/2,h/2);
-  const face=selected?o.selected:o.normal,gr=g.createLinearGradient(0,y,0,y+h);
-  gr.addColorStop(0,shade(face,selected?10:12));gr.addColorStop(.5,face);gr.addColorStop(1,shade(face,-10));
-  const path=()=>{g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h)};
-  g.save();g.shadowColor='rgba(0,0,0,.38)';g.shadowBlur=3;g.shadowOffsetX=0;g.shadowOffsetY=1.5;path();g.fillStyle=gr;g.fill();g.restore();
-  if(bw>0){path();g.lineWidth=bw;g.strokeStyle=o.border;g.stroke()}
-  const t=String(o.label||'');
-  if(t.trim()){
-   g.font=`bold ${o.fsize}px "Segoe UI",Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';
-   if(!selected){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=1;g.shadowOffsetX=0;g.shadowOffsetY=1}
-   g.fillStyle=selected?o.scolor:o.tcolor;g.fillText(t,W/2,y+h/2+.5,Math.max(1,W-14));
-  }
-  return cv}
- const toBytes=cv=>{const b=atob(cv.toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
- function applyNavStyle(e,o){
-  const W=Math.max(8,Math.floor(e.w)),H=Math.max(8,Math.floor(e.h)),oo={...o};
-  oo.label=o.bake?String(o.label!=null?o.label:String(e.p.text||'').trim()):'';
-  const sig=hash([W,H,oo.label,oo.normal,oo.selected,oo.tcolor,oo.scolor,oo.fsize,oo.radius,oo.border,oo.bw].join('|')),slug=(oo.label||'nav').replace(/[^A-Za-z0-9]+/g,'_').slice(0,24)||'nav';
-  const nN='nav_'+slug+'_'+sig+'_n.png',nS='nav_'+slug+'_'+sig+'_s.png';
-  addRes('images',nN,toBytes(drawNav(W,H,oo,false)));addRes('images',nS,toBytes(drawNav(W,H,oo,true)));
-  e.p.normal_image=o.selNormal?nS:nN;e.p.pressed_image=o.selNormal?nN:nS;
-  e.p.normal_face_color=' ';e.p.corner_radius=String(oo.radius);
-  if(o.bake){e.p.text=' ';e.p.pressed_text=' '}
-  else{if(o.label!=null&&String(o.label).trim()!=='')e.p.text=String(o.label);
-   e.p.fontcolor=o.tcolor;e.p.pressed_fontcolor=o.scolor;e.p.fontsize=o.fsize;e.p.fontstyle='B';e.p.fontfamily='Segoe UI'}
- }
- window.applyNavStyle=applyNavStyle;
- const navSel=()=>selEls().filter(e=>e.type==='navigationbutton'&&!e.locked);
- /* read the Floor-style colours back from the button's own PNG artwork (works for any loaded .rtpage / .json) */
- const _stc=new Map(),th=n=>n.toString(16).padStart(2,'0'),toHex=(r,g,b)=>'#'+th(r)+th(g)+th(b);
- async function navSample(e,name){
-  const r=name&&RES.images&&RES.images[name];if(!r)return null;
-  const key=name+'|'+r.bytes.length+'|'+Math.floor(e.w);if(_stc.has(key))return _stc.get(key);
-  let out=null;
-  try{const bm=await createImageBitmap(new Blob([r.bytes],{type:r.mime||'image/png'})),cv=document.createElement('canvas');cv.width=bm.width;cv.height=bm.height;
-   const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);
-   const K=Math.max(1,bm.width/Math.max(1,Math.floor(e.w))),y=Math.floor(bm.height/2),row=g.getImageData(0,y,Math.min(bm.width,Math.ceil(40*K)),1).data,px=x=>[row[x*4],row[x*4+1],row[x*4+2],row[x*4+3]];
-   const f=px(Math.min(Math.floor(9*K),bm.width-1));
-   if(f[3]>128){const face=toHex(f[0],f[1],f[2]);let x=0;while(x<row.length/4&&px(x)[3]<128)x++;
-    const b=px(x),d=(a,c)=>Math.abs(a[0]-c[0])+Math.abs(a[1]-c[1])+Math.abs(a[2]-c[2]);let n=0;while(x+n<row.length/4&&d(px(x+n),b)<45)n++;
-    out={face,border:toHex(b[0],b[1],b[2]),bw:d(b,f)<20?0:Math.max(0,Math.min(6,Math.round(n/K)))}}
-  }catch(_e){}
-  _stc.set(key,out);return out}
- const hx=v=>{v=String(v==null?'':v).trim();if(/^#[0-9a-f]{3}$/i.test(v))v='#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];return /^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():''};
- async function navRead(e){
-  const nn=String(e.p.normal_image||''),pn=String(e.p.pressed_image||''),isS=n=>/_s\.png$/i.test(n);
-  const nameN=isS(nn)?pn:nn,nameS=isS(nn)?nn:pn;
-  const [a,b]=await Promise.all([navSample(e,nameN),navSample(e,nameS)]);
-  const o={};
-  /* 1) colours from the artwork (PNG) */
-  if(a){o.normal=a.face;o.border=a.border;o.bw=a.bw}
-  if(b){o.selected=b.face;if(!a){o.border=b.border;o.bw=b.bw}}
-  if(a||b)o.selNormal=isS(nn);
-  /* 2) anything the artwork can't tell us: the button's own properties (works for plain / natively styled buttons too) */
-  if(!o.normal&&hx(e.p.normal_face_color))o.normal=hx(e.p.normal_face_color);
-  if(!o.selected&&hx(e.p.pressed_face_color))o.selected=hx(e.p.pressed_face_color);
-  const rad=parseFloat(e.p.corner_radius);if(Number.isFinite(rad)&&String(e.p.corner_radius).trim()!=='')o.radius=clamp(rad,0,30);
-  const fc=hx(e.p.fontcolor),pc=hx(e.p.pressed_fontcolor),fs=parseFloat(e.p.fontsize);
-  if(String(e.p.text||'').trim()){if(fc)o.tcolor=fc;if(pc)o.scolor=pc;if(fs>=8&&fs<=40)o.fsize=fs}
-  else if(!a&&!b){if(fc)o.tcolor=fc;if(pc)o.scolor=pc;if(fs>=8&&fs<=40)o.fsize=fs}
-  return Object.keys(o).length?o:null}
- window.navRead=navRead;
- function dlgNavStyle(){
-  const L=navSel();if(!L.length)return;const e0=L[0],multi=L.length>1;
-  const o={...DEF,label:String(e0.p.text||'').trim()};
-  const F=(id,label,type,val,extra='')=>`<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:5px 0">${label}<input id="${id}" type="${type}" value="${val}" ${extra} style="${type==='color'?'width:48px;height:26px;padding:0':'width:110px'}"></label>`;
-  showDlg(`<h3>Navigation Button · Floor style</h3><p style="color:var(--mute);font-size:12px;margin:0 0 8px">Makes ${multi?L.length+' selected buttons':'this button'} look like the floor-selector buttons (tan face, white border, shadow, bold white text; light “selected” look). Uses the normal / pressed image properties, so it exports natively.</p>
-  <div style="display:flex;gap:16px;flex-wrap:wrap"><div style="flex:1;min-width:220px">
-  ${multi?'<p style="font-size:12px;color:var(--mute)">Each button keeps its own label.</p>':F('ns_l','Label','text',esc(o.label))}
-  ${F('ns_n','Normal color','color',o.normal)}${F('ns_s','Selected color','color',o.selected)}${F('ns_tc','Text color','color',o.tcolor)}${F('ns_sc','Selected text color','color',o.scolor)}${F('ns_b','Border color','color',o.border)}
-  ${F('ns_bw','Border width','number',o.bw,'min="0" max="6"')}${F('ns_r','Corner radius','number',o.radius,'min="0" max="30"')}${F('ns_f','Font size','number',o.fsize,'min="8" max="40"')}
-  <label style="display:block;margin:6px 0"><input type="checkbox" id="ns_cur"> This is the <b>current page</b> button (selected look as normal)</label>
-  <label style="display:block;margin:6px 0"><input type="checkbox" id="ns_bk"> Bake the label into the image (old behaviour - copies then keep the same text)</label></div>
-  <div style="flex:1;min-width:150px;background:#dedfa5;border-radius:6px;padding:12px;text-align:center"><div style="font-size:11px;color:#555;margin-bottom:4px">Normal</div><img id="ns_pn" style="max-width:100%"><div style="font-size:11px;color:#555;margin:10px 0 4px">Selected / pressed</div><img id="ns_ps" style="max-width:100%"></div></div>
-  <div class="acts"><button class="b" id="ns_ok">Apply</button><button class="b" data-x="1">Cancel</button></div>`);
-  const $i=id=>document.getElementById(id),read=()=>({...o,label:multi?null:$i('ns_l').value,normal:$i('ns_n').value,selected:$i('ns_s').value,tcolor:$i('ns_tc').value,scolor:$i('ns_sc').value,border:$i('ns_b').value,bw:clamp(+$i('ns_bw').value||0,0,6),radius:clamp(+$i('ns_r').value||0,0,30),fsize:clamp(+$i('ns_f').value||13,8,40),selNormal:$i('ns_cur').checked,bake:$i('ns_bk').checked});
-  const prev=()=>{const v=read(),W=Math.max(8,Math.floor(e0.w)),H=Math.max(8,Math.floor(e0.h)),vv={...v,label:v.bake?(v.label!=null?v.label:String(e0.p.text||'').trim()):''};$i('ns_pn').src=drawNav(W,H,vv,false).toDataURL();$i('ns_ps').src=drawNav(W,H,vv,true).toDataURL()};
-  box.querySelectorAll('input').forEach(i=>i.addEventListener('input',prev));prev();
-  navRead(e0).then(v=>{if(!v||!document.getElementById('ns_ok'))return;const set=(id,val)=>{const el=$i(id);if(el&&val!==undefined)el.value=val};
-   set('ns_n',v.normal);set('ns_s',v.selected);set('ns_b',v.border);set('ns_bw',v.bw);set('ns_r',v.radius);set('ns_tc',v.tcolor);set('ns_sc',v.scolor);set('ns_f',v.fsize);
-   if($i('ns_cur'))$i('ns_cur').checked=!!v.selNormal;prev()}).catch(__dbg);
-  $i('ns_ok').onclick=()=>{const v=read();try{L.forEach(e=>applyNavStyle(e,v));commit();hideDlg();refresh();toast('Floor style applied to '+L.length+' button'+(L.length>1?'s':''))}catch(err){toast('Could not apply style: '+err.message)}}
- }
- window.dlgNavStyle=dlgNavStyle;
- const _rpN=renderPane;
- renderPane=function(){_rpN();
-  try{if(tab!='p')return;const L=navSel();if(!L.length)return;const pane=$('#pane');if(pane.querySelector('#nav-style-card'))return;
-   pane.insertAdjacentHTML('afterbegin','<div id="nav-style-card" style="margin:0 0 10px;padding:8px;border:1px solid var(--line);border-radius:8px"><button class="b" id="nav-style-btn" style="width:100%">🎨 Floor button style…</button><div style="font-size:11px;color:var(--mute);margin-top:4px">Tan buttons with white border, shadow and selected look</div><div id="nav-style-sw" style="display:flex;gap:10px;align-items:center;font-size:11px;color:var(--mute);margin-top:6px"></div></div>');
-   pane.querySelector('#nav-style-btn').onclick=dlgNavStyle;
-   navRead(L[0]).then(v=>{const sw=document.getElementById('nav-style-sw');if(!sw||!v)return;const c=(l,col)=>col?`<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:14px;height:14px;border-radius:3px;border:1px solid var(--line);background:${col}"></i>${l} ${col}</span>`:'';
-    sw.innerHTML=c('Normal',v.normal)+c('Selected',v.selected)+c('Border',v.border)}).catch(__dbg)}catch(err){__dbg(err)}};
- renderPane();
-})();
-</script>
 
 <script id="analog-state-editor">
 /* Analog State Editor: State/Overrides for cells bound to an ANALOG point (boundaries instead of discrete states) */
@@ -4902,6 +4803,27 @@ add();var t=document.getElementById('tabs');if(t)new MutationObserver(add).obser
 function pgClamp(k,raw,prev){var v=Math.round(Number(raw));if(raw===''||raw==null||!isFinite(v))return prev;
  return (k==='w'||k==='h')?Math.min(10000,Math.max(100,v)):Math.min(200,Math.max(2,v))}
 function friendlyOpenError(e){if(e instanceof SyntaxError)return 'This file could not be read: it is not valid JSON (it may be damaged or incomplete).';return (e&&e.message)||'Could not open this file.'}
+</script>
+<script id="pane-undo-fix">
+/* v1.60: Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) while a Properties-pane field has focus used the browser's native field undo,
+   which changed the property without recording history and desynced the real Undo/Redo. Route it to the editor's history. */
+(function(){
+ document.addEventListener('keydown',ev=>{
+  const mod=ev.ctrlKey||ev.metaKey;if(!mod||ev.altKey)return;
+  const k=(ev.key||'').toLowerCase();if(k!=='z'&&k!=='y')return;
+  const t=ev.target;if(!t||!t.closest||!t.closest('#pane'))return;
+  if(!t.matches('input,select,textarea'))return;
+  try{if(typeof dlg!=='undefined'&&dlg.style.display=='flex')return;if(typeof preview!=='undefined'&&preview)return}catch(_e){}
+  ev.preventDefault();ev.stopPropagation();
+  try{commit();(k==='y'||(k==='z'&&ev.shiftKey))?redo():undo();if(t.blur)t.blur()}catch(err){__dbg(err)}
+ },true);
+})();
+</script>
+<script id="pane-live-commit">
+/* v1.61: live pane edits (colour picker drag, typing) are recorded in history shortly after they stop, even if the browser never fires 'change'. */
+(function(){let t=0;const pane=document.getElementById('pane');if(!pane)return;
+ pane.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{try{commit()}catch(e){__dbg(e)}},500)},false);
+})();
 </script>
 </body>
 </html>
