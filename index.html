@@ -1413,7 +1413,7 @@ function isBlink(e){if(!preview)return false;try{const v=eff(e).can_blink;return
 const polar=(cx,cy,r,a)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
 function sector(cx,cy,r,a0,a1){const[x0,y0]=polar(cx,cy,r,a0),[x1,y1]=polar(cx,cy,r,a1);return`M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1} ${y1}Z`}
 function shape(e,p,kind,frame){const w=e.w,h=e.h,bt=+p.border_thickness||0,id='g'+e.uid,hf=bt/2;let fill='none',defs='';
- if(!frame){const c1=(!p._has&&p._st!='0')?p.color2:p.color1,c2=p.color2||c1;fill=c1||'none';
+ if(!frame){const c1=(preview&&!p._has&&p._st!='0')?p.color2:p.color1,c2=p.color2||c1;fill=c1||'none';
   if(/^linear/i.test(String(p.colorstyle||'').replace(/[\s_-]+/g,''))){defs=`<linearGradient id="${id}" gradientTransform="rotate(${+p.angle||0} .5 .5)"><stop offset="0" stop-color="${esc(c1)}"/><stop offset="1" stop-color="${esc(c2)}"/></linearGradient>`;fill=`url(#${id})`}
   if(/^radial/i.test(String(p.colorstyle||'').replace(/[\s_-]+/g,''))){defs=`<radialGradient id="${id}"><stop offset="0" stop-color="${esc(c1)}"/><stop offset="1" stop-color="${esc(c2)}"/></radialGradient>`;fill=`url(#${id})`}}
  const st=`fill="${fill}" stroke="${bt?esc(p.border_color||'#334155'):'none'}" stroke-width="${bt}" vector-effect="non-scaling-stroke"`;let s;
@@ -3837,15 +3837,11 @@ renderObjBar();startup();
    /* gradient may be stored under another property name / inside the raw layout - find it */
    if(/^(multistate|polygon$|rectangle$|ellipse$|triangle$)/.test(e.type)||/frame$/.test(e.type)){
     const isG=v=>/linear|radial/i.test(String(v==null?'':v));
-    if(!isG(e.p.colorstyle)){let found='';
+    if(!String(e.p.colorstyle||'').trim()){let found='';
      for(const k of Object.keys(e.p)){if(k==='colorstyle'||/font|border|shadow|text|image|property|digital/i.test(k))continue;if(/(style|gradient|fill|shading|variation)/i.test(k)&&typeof e.p[k]==='string'&&isG(e.p[k])){found=e.p[k];break}}
      if(!found&&Array.isArray(e.raw))for(const a of e.raw){if(a&&a.name&&a.name!=='colorstyle'&&/(style|gradient|fill|shading|variation)/i.test(a.name)&&!/font|border|shadow|digital/i.test(a.name)&&isG(a.__originalValue!==undefined?a.__originalValue:a.value)){found=a.__originalValue!==undefined?a.__originalValue:a.value;break}}
      if(found)e.p.colorstyle=found}}
    if('colorstyle' in e.p)e.p.colorstyle=cs(e.p.colorstyle);
-   /* Some files (e.g. re-saved by an older build) store 'Solid' although Color 2 + a non-zero Angle were set -> that only makes sense for a linear gradient */
-   if(/^multistate/.test(e.type)&&String(e.p.colorstyle||'').toLowerCase()==='solid'){
-    const c1=String(e.p.color1||'').trim().toLowerCase(),c2=String(e.p.color2||'').trim().toLowerCase(),an=parseFloat(e.p.angle);
-    if(/^#[0-9a-f]{6}$/.test(c2)&&c2!==c1&&Number.isFinite(an)&&an!==0){e.p.colorstyle='lineargradient';e.__gradFromAngle=true}}
    for(const k of COLS)if(typeof e.p[k]==='string'&&e.p[k]!==' ')e.p[k]=nc(e.p[k]);
    if('angle' in e.p&&e.p.angle!==''&&e.p.angle!=null&&!isNaN(parseFloat(e.p.angle)))e.p.angle=parseFloat(e.p.angle);
   })}catch(err){console.warn('[load-fix]',err)}}
