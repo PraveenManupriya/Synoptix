@@ -69,7 +69,7 @@ body.toolbox-dragging #page,body.toolbox-dragging #page *{cursor:pointer!importa
 @media (prefers-reduced-motion:reduce){.el.blink{animation:elblink 1s steps(1,end) infinite!important}}
 .el.sel{outline:2px solid #2563eb;outline-offset:2px;box-shadow:0 0 0 4px #2563eb33}.el.locked.sel{outline:2px solid #ea580c;outline-offset:2px;box-shadow:0 0 0 4px #f9731633;z-index:auto}.el.prev{cursor:pointer}
 .el:not(.prev):not(.sel):hover{outline:1px dashed var(--acc);outline-offset:1px}
-@keyframes pflash{0%,100%{outline:2px solid #16a34a;outline-offset:2px;box-shadow:0 0 0 4px #16a34a22}50%{outline:3px solid #16a34a;outline-offset:3px;box-shadow:0 0 0 10px #16a34a66}}.el.pflash{animation:pflash .6s ease-in-out 3}
+@keyframes pflash{0%,100%{outline:2px solid var(--acc);outline-offset:2px;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 15%,transparent)}50%{outline:3px solid var(--acc);outline-offset:3px;box-shadow:0 0 0 10px color-mix(in srgb,var(--acc) 40%,transparent)}}.el.pflash{animation:pflash .6s ease-in-out 3}
 #page{--grid:var(--pgrid,#e5e7eb)}
 .el>.in.tbl{overflow:visible}
 .el>.in{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
@@ -1887,7 +1887,7 @@ let _dlgOpener=null;
 const showDlg=h=>{if(dlg.style.display!='flex')_dlgOpener=document.activeElement;box.innerHTML=h;dlg.style.display='flex';dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');const t=box.querySelector('h3');if(t){t.id='dlg-title';dlg.setAttribute('aria-labelledby','dlg-title')}else dlg.removeAttribute('aria-labelledby')},
 hideDlg=()=>{dlg.style.display='none';try{if(_dlgOpener&&_dlgOpener.isConnected&&_dlgOpener.focus)_dlgOpener.focus()}catch(_e){__dbg(_e)}_dlgOpener=null};
 dlg.addEventListener('click',e=>{if(e.target==dlg||e.target.dataset.x)hideDlg()});
-function dlgKeys(){const R=[['Ctrl+S / O / E','Save / Open / New'],['Ctrl+Z / Y','Undo / Redo'],['Ctrl+C / X / V / D','Copy / Cut / Paste / Duplicate'],['Ctrl+A','Select all'],['Delete','Delete selected'],['Arrows (Shift)','Nudge 1px (10px)'],['— View —',''],['Ctrl + / Ctrl −','Zoom in / out'],['Ctrl+0','Actual size (100%)'],['Ctrl+Shift+F','Fit whole page'],['Ctrl+G','Show / hide grid'],['Ctrl+Shift+G','Snap to grid on / off'],['Ctrl+Enter','Preview on / off (Esc also exits)'],['Ctrl+Wheel','Zoom'],['Space+drag','Pan the canvas'],['— Editing —',''],['Shift+drag handle','Keep aspect ratio'],['Right-click','Context menu'],['— Table cell editing —',''],['Double-click table','Edit cells'],['Arrows / Tab','Move between cells (Shift = extend)'],['Enter / F2 / typing','Edit cell'],['Ctrl+B / I / U','Bold / Italic / Underline'],['Delete','Clear cells'],['Esc','Finish editing']];
+function dlgKeys(){const R=[['Ctrl+S / O / E','Save / Open / New'],['Ctrl+Z / Y','Undo / Redo (Ctrl+Shift+Z also redoes)'],['Ctrl+C / X / V / D','Copy / Cut / Paste / Duplicate'],['Ctrl+A','Select all'],['Delete / Backspace','Delete selected'],['Arrows (Shift)','Nudge 1px (10px)'],['Esc','Clear selection'],['— Search & tools —',''],['Ctrl+K','Search commands'],['Ctrl+H','Point Find & Replace'],['F5 / Ctrl+R','Reload (asks first if there are unsaved changes)'],['— View —',''],['Ctrl + / Ctrl −','Zoom in / out'],['Ctrl+0','Actual size (100%)'],['Ctrl+Shift+F','Fit whole page'],['Ctrl+G','Show / hide grid'],['Ctrl+Shift+G','Snap to grid on / off'],['Ctrl+Enter','Preview on / off (Esc also exits)'],['Ctrl+Wheel','Zoom'],['Space+drag','Pan the canvas'],['— Editing —',''],['Shift+drag handle','Keep aspect ratio'],['Right-click','Context menu'],['Alt+click','Select a locked cell'],['Enter (table selected)','Edit table cells'],['— Toolbox & panels —',''],['Double-click tool','Add cell to the page'],['Enter / Space on tool','Add cell to the page'],['← / → on panel edge (Shift)','Resize panel (bigger steps)'],['Home / Esc / double-click edge','Reset panel width'],['— Table cell editing —',''],['Double-click table','Edit cells'],['Arrows / Tab','Move between cells (Shift = extend)'],['Enter / F2 / typing','Edit cell'],['Ctrl+B / I / U','Bold / Italic / Underline'],['Delete','Clear cells'],['Esc','Finish editing']];
  showDlg(`<h3>Keyboard shortcuts</h3><table style="width:100%;border-collapse:collapse">${R.map(([k,d])=>`<tr><td style="padding:3px 0"><kbd>${k}</kbd></td><td>${d}</td></tr>`).join('')}</table><div class="acts"><button class="b" data-x="1">Close</button></div>`)}
 function dlgAbout(){const d=parseXML('x-ver').querySelectorAll('description');showDlg(`<h3>Synoptix v${VER}</h3><p style="color:var(--mute)">Cell properties are loaded from CellConfiguration.xml and CellStyles.xml. Extra editor cell: Table.</p><div style="max-height:260px;overflow:auto">${[...d].reverse().map(x=>`<div style="padding:2px 0"><b>${x.getAttribute('id')}</b> <span style="color:var(--mute)">${x.getAttribute('date')}</span> — ${esc(x.textContent)}</div>`).join('')}</div><div class="acts"><button class="b" data-x="1">Close</button></div>`)}
 addEventListener('keydown',ev=>{const t=ev.target;if(dlg.style.display=='flex'){if(ev.key=='Escape')hideDlg();return}const mod=ev.ctrlKey||ev.metaKey,fk=['s','o','e'].includes(ev.key.toLowerCase())&&mod;if(t.matches&&t.matches('input,textarea,select')&&!fk)return;if(preview&&ev.key!='Escape'&&!fk&&!(mod&&ev.key=='Enter'))return;
@@ -5365,6 +5365,104 @@ html body #res-pop .rp-item:hover{border-color:var(--acc);background:var(--accbg
 html body #res-pop .rp-foot{padding:14px 20px}
 html body #res-pop .rp-foot button{padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 13px system-ui;cursor:pointer}
 html body #res-pop .rp-foot .rp-up{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+</style>
+<style id="ux-polish">
+body{font-size:13px;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+body :is(button,input,select,textarea,summary,.tool):focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+body #tabs{padding:6px 10px 0;gap:4px}
+body #tabs .rt{padding:7px 14px;border:0;border-bottom:2px solid transparent;border-radius:6px 6px 0 0;background:none}
+body #tabs .rt:hover{background:var(--hov)}
+body #tabs .rt.on{border-bottom-color:var(--acc);color:var(--acc);background:none}
+body #rib .b{min-height:30px;border-color:transparent;border-radius:6px;background:transparent}
+body #rib .b:hover:not(:disabled){background:var(--hov);border-color:var(--line)}
+body #rib .b.on{background:var(--accbg);border-color:var(--acc);color:var(--ink)}
+body .rg .rl,body #tb summary{text-transform:none;letter-spacing:0;font-size:11.5px}
+body .tool{min-height:32px;border-radius:7px;box-shadow:none}
+body #pp .tabs{padding:6px 8px 0;border-bottom:1px solid var(--line)}
+body #pane details{border:1px solid var(--line)}
+body #pane summary{background:var(--surface,var(--bg))}
+body #pane input:not([type=checkbox],[type=radio],[type=color],[type=range]):focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+body .pro-group-title{text-transform:none;letter-spacing:0;font-size:12px}
+body #st{font-size:12px;gap:14px;padding-inline:12px}
+body #dlg .box{border-radius:12px;padding:20px;box-shadow:0 24px 60px #0005}
+body #cm{border-radius:9px;padding:5px}
+body #toast{border-radius:8px;padding:9px 16px;box-shadow:0 8px 24px #0004}
+body ::-webkit-scrollbar{width:10px;height:10px}
+body ::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px;border:2px solid var(--panel)}
+#ux-find{margin-left:8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:4px 10px;cursor:pointer;color:var(--mute);align-self:center}
+#ux-pal{border:1px solid var(--line);border-radius:12px;padding:8px;width:min(480px,92vw);background:var(--panel);color:var(--ink);margin-top:12vh;box-shadow:0 24px 70px #0006}
+#ux-pal::backdrop{background:#0006}
+#ux-pal input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
+#ux-list{max-height:45vh;overflow:auto;margin-top:6px}
+#ux-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;border-radius:6px;cursor:pointer}
+#ux-list button.sel,#ux-list button:hover{background:var(--accbg)}
+#ux-list p{color:var(--mute);padding:8px 12px;margin:0}
+</style>
+<script id="ux-palette">
+(()=>{
+const d=document.createElement('dialog');d.id='ux-pal';
+d.innerHTML='<input aria-label="Search commands" placeholder="Search commands…"><div id="ux-list"></div>';
+document.body.append(d);
+const q=d.querySelector('input'),list=d.querySelector('#ux-list');let hits=[],i=0;
+const name=b=>(b.textContent.trim()||b.title||b.getAttribute('aria-label')||'').replace(/\s+/g,' ');
+const mark=()=>{[...list.children].forEach((e,n)=>e.classList.toggle('sel',n===i));list.children[i]?.scrollIntoView({block:'nearest'})};
+const run=b=>{d.close();if(b)b.click()};
+function draw(){
+ const t=q.value.toLowerCase(),seen=new Set();
+ hits=[...document.querySelectorAll('#rib button,#tabs .rt,#pp .tab')].filter(b=>{const n=name(b),k=(n+' '+b.title).toLowerCase();if(!n||b.disabled||seen.has(n)||!k.includes(t))return false;seen.add(n);return true});
+ i=0;list.textContent='';
+ hits.forEach(b=>{const e=document.createElement('button');e.textContent=name(b);e.onclick=()=>run(b);list.append(e)});
+ if(!hits.length){const p=document.createElement('p');p.textContent='No matching command. Try another ribbon tab.';list.append(p)}
+ mark();
+}
+function open(){if(d.open)return;q.value='';draw();d.showModal();q.focus()}
+q.oninput=draw;
+d.onkeydown=e=>{e.stopPropagation();
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(hits.length){i=(i+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;mark()}}
+ else if(e.key==='Enter'){e.preventDefault();run(hits[i])}};
+d.onclick=e=>{if(e.target===d)d.close()};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();open()}},true);
+const f=document.createElement('button');f.id='ux-find';f.type='button';f.textContent='Search (Ctrl+K)';f.onclick=open;
+document.getElementById('st')?.append(f);
+})();
+</script>
+<style id="ux-typesel">
+@supports (appearance:base-select){
+#typebar #typesel,#typesel::picker(select){appearance:base-select}
+#typebar #typesel{background-image:none;padding:7px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#typesel::picker(select){background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:6px;margin-block:8px;min-width:max(anchor-size(width),230px);box-shadow:0 16px 40px #0003}
+#typesel option{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;font-weight:500;cursor:pointer;background:none;color:var(--ink)}
+#typesel option::checkmark{display:none}
+#typesel option:is(:hover,:focus-visible){background:var(--accbg);outline:0}
+#typesel option:focus-visible{box-shadow:inset 0 0 0 1px var(--acc)}
+#typesel option[value=""]{font-size:11.5px;color:var(--mute);border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px;pointer-events:none}
+#typesel .o-i{display:grid;place-items:center;min-width:32px;height:26px;border-radius:7px;background:var(--accbg);color:var(--acc);font-weight:700;font-size:11.5px}
+#typesel .o-n{flex:1}
+#typesel .o-c{min-width:22px;text-align:center;border-radius:99px;background:var(--acc);color:var(--accink);font-size:11px;font-weight:700;padding:2px 6px}
+}
+</style>
+<script id="ux-typesel-js">
+(()=>{
+const sl=document.getElementById('typesel');
+if(!sl||!CSS.supports('appearance','base-select'))return;
+const dress=()=>[...sl.options].forEach(o=>{
+ const m=o.value&&!o.querySelector('span')&&o.textContent.match(/^(?:(.*?)\s{2})?(.*?)\s+\u00b7\s+(\d+)$/);
+ if(!m)return;
+ o.textContent='';
+ [['o-i',m[1]||m[2][0]],['o-n',m[2]],['o-c',m[3]]].forEach(([c,t])=>{const e=document.createElement('span');e.className=c;e.textContent=t;o.append(e)});
+});
+new MutationObserver(dress).observe(sl,{childList:true});
+dress();
+})();
+</script>
+<style id="ux-typebar">
+body #typebar{bottom:86px;width:max-content;max-width:min(920px,calc(100vw - 32px));border-radius:16px;padding:10px 10px 10px 14px;gap:12px}
+body #typebar>*{flex-shrink:0}
+body #typebar .tb-cols{flex:0 1 auto;min-width:0;max-width:none;flex-wrap:wrap;overflow:hidden auto;max-height:74px;row-gap:6px}
+body #typebar .tb-chip{padding:4px 10px 4px 5px;font-variant-numeric:tabular-nums}
+body #typebar .tb-chip em{display:none}
+body #typebar #typesel::picker-icon{display:none}
+@media(max-width:700px){body #typebar{flex-wrap:wrap}body #typebar .tb-sep{display:none}}
 </style>
 </body>
 </html>
