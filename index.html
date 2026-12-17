@@ -3317,6 +3317,8 @@ renderObjBar();startup();
     .map(pr=>pr.name));
    const hasImageValue=v=>v!==undefined&&v!==null&&String(v).trim()!=='';
    raw=raw.filter(p=>!(p&&optionalImageNames.has(p.name)&&!hasImageValue(e.p[p.name])));
+   /* drop a stale chart series copy that would keep old point names */
+   if(/chart$/.test(e.type))raw=raw.filter(p=>!(p&&p.name==='series'));
    const indicesByName=new Map();raw.forEach((p,i)=>{if(p&&typeof p.name==='string'){if(!indicesByName.has(p.name))indicesByName.set(p.name,[]);indicesByName.get(p.name).push(i)}});
    const values={...e.p};
    if(/chart$/.test(e.type)&&Array.isArray(e.p.series)){delete values.series;const sr=e.p.series,nm=['property'];[1,2,3].forEach(k=>{if(sr[k-1])nm.push('bar-color-'+k,'legend-title-'+k,'bar-type-'+k)});nm.forEach(n=>{const v=valStr(e,n,0,0);if(n==='property'&&!v&&!indicesByName.has(n))return;values[n]=v})}
@@ -5177,5 +5179,192 @@ document.addEventListener('keydown',ev=>{const el=ev.target&&ev.target.closest&&
  upd();
 })();
 </script>
+<script>
+/* Point Find & Replace (add-on; existing code is untouched) */
+(()=>{
+const d=document.createElement('dialog');
+d.id='pfr';
+d.innerHTML=`<style>
+#pfr{width:min(580px,94vw);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 24px 60px #0005;font:13px/1.5 system-ui}
+#pfr::backdrop{background:#0f172a80}
+#pfr header,#pfr footer{display:flex;align-items:center;gap:10px;padding:14px 20px}
+#pfr header{border-bottom:1px solid var(--line)}
+#pfr header b{font-size:15px}#pfr header small{display:block;color:var(--mute)}
+#pfr main{padding:16px 20px}
+#pfr .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+#pfr .g label{display:block;font-weight:600}
+#pfr .g input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
+#pfr input:focus{outline:2px solid var(--acc);border-color:transparent}
+#pfr .c{display:inline-flex;gap:6px;align-items:center;margin:12px 0}
+#pfr-out{max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:8px 12px;overflow-wrap:anywhere}
+#pfr-out p{margin:0 0 4px;font-weight:600}
+#pfr-out div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 8px;border-top:1px solid var(--line);border-radius:6px}
+#pfr-out div:hover,#pfr-out div:focus{background:var(--accbg);outline:none}
+#pfr-out select{padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;order:2}
+#pfr-out div::after{order:1;content:'📍 Show';margin-left:auto;font-weight:600;color:var(--acc)}
+#pfr-out s{color:var(--mute)}#pfr-out b{color:var(--acc)}
+#pfr .n{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--acc);border-radius:6px;background:var(--accbg)}
+#pfr footer{justify-content:flex-end;border-top:1px solid var(--line)}
+#pfr footer button{padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 13px system-ui;cursor:pointer}
+#pfr #pfr-go{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+#pfr #pfr-go:disabled{opacity:.45;cursor:default}
+</style>
+<header><span style="font-size:22px">🔁</span><div><b>Point Find &amp; Replace</b><small>Re-map many points in one step</small></div></header>
+<main>
+<div class="g"><label>Find<input id="pfr-f" placeholder="e.g. AHU-01"></label><label>Replace with<input id="pfr-r" placeholder="e.g. AHU-02"></label></div>
+<label class="c"><input type="checkbox" id="pfr-s"> Selected cells only</label>
+<div id="pfr-out"></div>
+<div class="n">ℹ️ Locked cells are not changed. Unlock them first to replace their points.</div>
+</main>
+<footer><button type="button" id="pfr-x">Close</button><button type="button" id="pfr-go">Replace</button></footer>`;
+document.body.appendChild(d);
+const q=id=>d.querySelector('#pfr-'+id);
+const plain=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+/* rewrite only the name="..." of <Property> point tags, at any depth */
+function walk(v,fn){
+  if(typeof v==='string')return v.replace(/(<Property name=")([^"]*)(")/g,(m,a,n,b)=>a+fn(n)+b);
+  if(Array.isArray(v))return v.map(x=>walk(x,fn));
+  if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,
+    /* table cells and chart series keep a point as an object: pt:{name,type} */
+    (k==='pt'||k==='property')&&x&&typeof x==='object'&&!Array.isArray(x)&&x.name?{...x,name:plain(fn(esc(String(x.name))))}:walk(x,fn)]));
+  return v;
+}
+function plan(){
+  const f=q('f').value,r=q('r').value,rows=[],changes=[];
+  if(f)for(const e of S.els){
+    if(q('s').checked&&!sel.includes(e.uid))continue;
+    let hit=false;
+    const p=walk(e.p,n=>{const nn=n.split(esc(f)).join(esc(r));if(nn!==n){hit=true;rows.push([e.p.id,n,nn,e.uid,e.locked])}return nn});
+    if(hit&&r&&!e.locked)changes.push([e,p]);
+  }
+  return{rows,changes};
+}
+function show(){
+  const{rows,changes}=plan();
+  const r=q('r').value;
+  q('out').innerHTML=rows.length?`<p>✅ Found ${rows.length} point(s). Click a row to see the cell.</p>`+rows.slice(0,200).map(([id,a,b,uid,lk])=>`<div data-u="${uid}" tabindex="0" style="cursor:pointer">${lk?'🔒 ':''}${esc(String(id))}: ${r&&!lk?`<s>${a}</s> → <b>${b}</b>`:a}</div>`).join(''):(q('f').value?'❌ Point not found':'Type a point name to search (case sensitive)');
+  q('go').disabled=!changes.length;
+  if(rows.length)addTypeLists(rows.slice(0,200));
+}
+/* data type dropdown for each found point */
+const TYPES=['AI','AO','AV','DI','DO','DV','MI','MO','MV'];
+const TAG=/(<Property name="([^"]*)" type=")([^"]*)(")/g;
+/* visit every point of one name; fn(oldType) returns the type to keep */
+function types(v,name,fn){
+  if(typeof v==='string')return v.replace(TAG,(m,a,n,t,b)=>n===name?a+fn(t)+b:m);
+  if(Array.isArray(v))return v.map(x=>types(x,name,fn));
+  if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,
+    (k==='pt'||k==='property')&&x&&typeof x==='object'&&!Array.isArray(x)&&x.name?(plain(esc(String(x.name)))===plain(name)?{...x,type:fn(String(x.type||'AI'))}:x):types(x,name,fn)]));
+  return v;
+}
+/* in-tool confirmation window, replaces the browser's confirm() */
+function ask(title,msg){
+  const a=document.createElement('dialog');a.id='pfr-ask';
+  a.innerHTML=`<style>
+#pfr-ask{width:min(440px,92vw);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 24px 60px #0007;font:13px/1.6 system-ui}
+#pfr-ask::backdrop{background:#0f172a99}
+#pfr-ask .m{display:flex;gap:14px;padding:20px}
+#pfr-ask .i{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#f59e0b26;font-size:20px}
+#pfr-ask b{font-size:15px}#pfr-ask p{margin:6px 0 0;color:var(--mute)}
+#pfr-ask footer{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
+#pfr-ask button{padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 13px system-ui;cursor:pointer}
+#pfr-ask .ok{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+</style><div class="m"><span class="i">⚠️</span><div><b></b><p></p></div></div><footer><button type="button" class="no">Cancel</button><button type="button" class="ok">Continue</button></footer>`;
+  a.querySelector('b').textContent=title;a.querySelector('p').textContent=msg;
+  document.body.appendChild(a);
+  return new Promise(res=>{
+    a.addEventListener('close',()=>{a.remove();res(a.returnValue==='ok')});
+    a.querySelector('.no').onclick=()=>a.close('');
+    a.querySelector('.ok').onclick=()=>a.close('ok');
+    a.addEventListener('keydown',e=>e.stopPropagation());
+    a.showModal();a.querySelector('.no').focus();
+  });
+}
+function addTypeLists(rows){
+  q('out').querySelectorAll('[data-u]').forEach((el,i)=>{
+    const[,name,,uid,lk]=rows[i],e=S.els.find(x=>x.uid===uid);if(!e)return;
+    let cur='';types(e.p,name,t=>(cur=cur||t));
+    const sl=document.createElement('select');
+    sl.title=lk?'Unlock the cell to change its data type':'Data type';sl.disabled=!!lk;sl.dataset.i=i;
+    (TYPES.includes(cur)?TYPES:[cur,...TYPES]).forEach(t=>sl.add(new Option(t,t,false,t===cur)));
+    el.appendChild(sl);
+  });
+  q('out').onclick=ev=>{if(ev.target.tagName==='SELECT')ev.stopImmediatePropagation()};
+  q('out').oninput=async ev=>{
+    ev.stopPropagation();
+    const[,name,,uid]=rows[ev.target.dataset.i],e=S.els.find(x=>x.uid===uid),t=ev.target.value;
+    /* analog uses boundaries, digital and multi-state use states: old settings cannot carry over */
+    const kind=x=>/^M[IOV]$/.test(x)?'M':/^D/.test(x)?'D':/^A/.test(x)?'A':'?';
+    const first=(String(ptStr(ptParse(e.p.property))).match(/name="([^"]*)" type="([^"]*)"/)||[]);
+    const dt=e.p.digitaltransform,used=Array.isArray(dt)?dt.some(x=>x&&!x._nodata):!!dt;
+    const reset=used&&first[1]===name&&kind(first[2])!==kind(t);
+    if(reset&&!await ask(`Change data type from ${first[2]} to ${t}?`,`This removes the cell's current State/Overrides settings, so you can set up ${kind(t)==='A'?'boundaries':'states'} instead.`)){show();return}
+    commit();e.p=types(e.p,name,()=>t);
+    if(reset)e.p.digitaltransform=Array.isArray(dt)?dt.filter(x=>x&&x._nodata):[];
+    commit();refresh();show();
+    toast('Data type changed to '+t+'. Ctrl+Z to undo');
+  };
+}
+function open(){if(d.open)return;q('s').checked=sel.length>1;show();d.showModal();q('f').focus()}
+d.addEventListener('input',show);
+/* keep typing inside the window, but let reload keys reach the app */
+d.addEventListener('keydown',e=>{if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='r')){d.close();return}e.stopPropagation()});
+/* "Unsaved changes" must never sit behind the Replace windows */
+new MutationObserver(()=>{const u=document.getElementById('uq-s');if(!u||!u.getClientRects().length)return;if(d.open)d.close();const x=document.querySelector('#res-pop .rp-x');if(x&&x.getClientRects().length)x.click()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class','open']});
+q('x').onclick=()=>d.close();
+/* highlight a found cell: an overlay only, never saved with the page */
+let hl,hlRun=0;
+function mark(e){
+  if(hl)hl.remove();
+  const box=hl=document.createElement('div'),run=++hlRun,end=Date.now()+4000;
+  box.id='pfr-hl';
+  box.style.cssText='position:fixed;pointer-events:none;z-index:40;border:3px solid #f59e0b;border-radius:6px;background:#f59e0b33';
+  box.innerHTML='<span style="position:absolute;left:-3px;bottom:100%;margin-bottom:4px;white-space:nowrap;background:#f59e0b;color:#111;font:600 12px system-ui;padding:2px 8px;border-radius:5px"></span>';
+  box.firstChild.textContent='📍 '+e.p.id;
+  document.body.appendChild(box);
+  box.animate([{boxShadow:'0 0 0 0 #f59e0bcc'},{boxShadow:'0 0 0 14px #f59e0b00'}],{duration:900,iterations:4});
+  const follow=()=>{
+    if(run!==hlRun)return;
+    if(Date.now()>end){box.remove();return}
+    const r=document.getElementById('page').getBoundingClientRect(),z=S.zoom;
+    Object.assign(box.style,{left:r.left+e.x*z-3+'px',top:r.top+e.y*z-3+'px',width:e.w*z+6+'px',height:e.h*z+6+'px',transform:`rotate(${e.rot||0}deg)`});
+    requestAnimationFrame(follow);
+  };
+  follow();
+}
+/* jump to the cell of a found point */
+const goTo=ev=>{const row=ev.target.closest('[data-u]');if(!row||ev.target.tagName==='SELECT')return;const e=S.els.find(x=>String(x.uid)===row.dataset.u);if(!e)return;d.close();sel=[e.uid];refresh();scroll.scrollTo({left:e.x*S.zoom-scroll.clientWidth/2,top:e.y*S.zoom-scroll.clientHeight/2,behavior:'smooth'});mark(e)};
+q('out').addEventListener('click',goTo);
+q('out').addEventListener('keydown',ev=>{if(ev.key==='Enter')goTo(ev)});
+/* close on a click that starts and ends on the backdrop */
+let out=false;
+const isOut=e=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+d.addEventListener('pointerdown',e=>{out=isOut(e)});
+d.addEventListener('click',e=>{if(out&&e.target===d&&isOut(e))d.close();out=false});
+q('go').onclick=()=>{
+  const{rows,changes}=plan();if(!changes.length)return;
+  commit();changes.forEach(([e,p])=>e.p=p);commit();refresh();d.close();
+  toast(`Replaced ${rows.filter(x=>!x[4]).length} point(s). Ctrl+Z to undo`);
+};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='h'){e.preventDefault();open()}});
+const btn=document.createElement('button');btn.type='button';btn.className='b';btn.textContent='🔁 Replace points';btn.title='Point Find & Replace (Ctrl+H)';btn.style.marginRight='8px';btn.onclick=open;
+/* the toolbar is rebuilt on every refresh, so put the button back each time */
+const place=()=>{const t=document.getElementById('themebtn');if(t&&t.parentElement.firstChild!==btn)t.parentElement.prepend(btn)};
+place();new MutationObserver(place).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style>
+/* original image Replace window: same look as Point Find & Replace */
+html body #res-pop .rp-card{border-radius:14px;box-shadow:0 24px 60px #0005}
+html body #res-pop .rp-head{padding:14px 20px}
+html body #res-pop .rp-head .rp-title{font-size:15px}
+html body #res-pop .rp-head .rp-q{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+html body #res-pop .rp-head .rp-q:focus{outline:2px solid var(--acc);border-color:transparent}
+html body #res-pop .rp-grid{padding:16px 20px}
+html body #res-pop .rp-item:hover{border-color:var(--acc);background:var(--accbg)}
+html body #res-pop .rp-foot{padding:14px 20px}
+html body #res-pop .rp-foot button{padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 13px system-ui;cursor:pointer}
+html body #res-pop .rp-foot .rp-up{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+</style>
 </body>
 </html>
