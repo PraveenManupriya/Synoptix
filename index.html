@@ -69,6 +69,7 @@ body.toolbox-dragging #page,body.toolbox-dragging #page *{cursor:pointer!importa
 @media (prefers-reduced-motion:reduce){.el.blink{animation:elblink 1s steps(1,end) infinite!important}}
 .el.sel{outline:2px solid #2563eb;outline-offset:2px;box-shadow:0 0 0 4px #2563eb33}.el.locked.sel{outline:2px solid #ea580c;outline-offset:2px;box-shadow:0 0 0 4px #f9731633;z-index:auto}.el.prev{cursor:pointer}
 .el:not(.prev):not(.sel):hover{outline:1px dashed var(--acc);outline-offset:1px}
+@keyframes pflash{0%,100%{outline:2px solid #16a34a;outline-offset:2px;box-shadow:0 0 0 4px #16a34a22}50%{outline:3px solid #16a34a;outline-offset:3px;box-shadow:0 0 0 10px #16a34a66}}.el.pflash{animation:pflash .6s ease-in-out 3}
 #page{--grid:var(--pgrid,#e5e7eb)}
 .el>.in.tbl{overflow:visible}
 .el>.in{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none}
@@ -1705,7 +1706,7 @@ const act={
  del(){const f=free();if(!f.length)return;S.els=S.els.filter(e=>!f.includes(e));sel=sel.filter(u=>byUid(u));commit();refresh()},
  copy(){clip=free().map(e=>JSON.parse(JSON.stringify(e)));pasteN=0;renderRibbon()},
  cut(){act.copy();act.del()},
- paste(){if(!clip.length)return;pasteN++;sel=[];clip.forEach(c=>{const e=JSON.parse(JSON.stringify(c));e.uid='u'+uidn++;e.p.id=newId(e.type);e.x+=10*pasteN;e.y+=10*pasteN;e.locked=false;S.els.push(e);sel.push(e.uid)});commit();refresh()},
+ paste(){if(!clip.length)return;pasteN++;sel=[];clip.forEach(c=>{const e=JSON.parse(JSON.stringify(c));e.uid='u'+uidn++;e.p.id=newId(e.type);e.locked=false;/* paste / duplicate: copy lands exactly on the original position (no offset) */S.els.push(e);sel.push(e.uid)});commit();refresh();/* highlight the new copy(ies) so they can be spotted at once, even when sitting exactly on the original */const _nu=[...sel];_nu.forEach(u=>{const n=(window.__ELN&&window.__ELN.get(String(u)))||page.querySelector('.el[data-uid="'+u+'"]');if(n){n.classList.remove('pflash');void n.offsetWidth;n.classList.add('pflash');setTimeout(()=>n.classList&&n.classList.remove('pflash'),2000)}});const _ids=_nu.map(u=>{const x=byUid(u);return x&&x.p&&x.p.id}).filter(Boolean);toast('Copy created: '+(_ids.length>2?_ids.length+' cells':_ids.join(', '))+' (selected, on top)')},
  dup(){act.copy();pasteN=0;act.paste()},
  all(){sel=S.els.map(e=>e.uid);refresh()},none(){sel=[];refresh()},
  align(k){const f=free(),A=byUid(sel[0])||f[0];if(!A||sel.length<2)return;const L=A.x,R=A.x+A.w,T=A.y,B=A.y+A.h;/* anchor = first selected cell: it stays put, the others line up to it */
