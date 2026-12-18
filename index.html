@@ -2016,8 +2016,46 @@ function dlgRepeat(ax){if(!free().length){toast('Select a cell first');return}co
  const go=()=>{const n=Math.floor(+$('#rpN').value),g=+$('#rpS').value;if(!(n>=1&&n<=500)){$('#rpE').textContent='Number of copies must be 1 to 500';return}if(!Number.isFinite(g)){$('#rpE').textContent='Enter a valid spacing';return}
   const m=repeatSel(ax,n,g,$('#rpI').checked);hideDlg();toast(m+' cop'+(m==1?'y':'ies')+' created')};
  $('#rpOK').onclick=go;box.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();go()}}));setTimeout(()=>{const i=$('#rpN');i&&(i.focus(),i.select())},0)}
-function dlgKeys(){const R=[['Ctrl+S / O / E','Save / Open / New'],['Ctrl+Z / Y','Undo / Redo (Ctrl+Shift+Z also redoes)'],['Ctrl+C / X / V / D','Copy / Cut / Paste / Duplicate'],['Ctrl+A','Select all'],['Delete / Backspace','Delete selected'],['Arrows (Shift)','Nudge 1px (10px)'],['Esc','Clear selection'],['— Search & tools —',''],['Ctrl+K','Search commands'],['Ctrl+H','Rename points (find & replace)'],['F5 / Ctrl+R','Reload (asks first if there are unsaved changes)'],['— View —',''],['Ctrl + / Ctrl −','Zoom in / out'],['Ctrl+0','Actual size (100%)'],['Ctrl+Shift+F','Fit whole page'],['Ctrl+G','Group selected cells into a folder (cell list)'],['Ctrl+Shift+G','Ungroup the selected folder / cells'],["Ctrl+'",'Show / hide grid'],["Ctrl+Shift+'",'Snap to grid on / off'],['F2 / double-click a name','Rename a cell or folder in the cell list'],['Ctrl+L','Highlight / un-highlight locked cells'],['Alt+drag a cell','Move / resize without smart-guide snapping'],['Ctrl+Shift+E','Zoom to selection'],['Alt+V / Alt+H','Repeat selection vertically / horizontally'],['Alt+T','Select all cells of the same type'],['Alt+G','Smart guides on / off'],['Alt+M','Minimap on / off (off by default)'],['Arrows','Nudge; smart guides show when edges / centres line up'],['Ctrl+Enter','Preview on / off (Esc also exits)'],['Ctrl+Wheel','Zoom'],['Space+drag','Pan the canvas'],['— Editing —',''],['Shift+drag handle','Keep aspect ratio'],['Right-click','Context menu'],['Alt+click','Select a locked cell'],['Enter (table selected)','Edit table cells'],['— Toolbox & panels —',''],['Double-click tool','Add cell to the page'],['Enter / Space on tool','Add cell to the page'],['← / → on panel edge (Shift)','Resize panel (bigger steps)'],['Home / Esc / double-click edge','Reset panel width'],['— Table cell editing —',''],['Double-click table','Edit cells'],['Arrows / Tab','Move between cells (Shift = extend)'],['Enter / F2 / typing','Edit cell'],['Ctrl+B / I / U','Bold / Italic / Underline'],['Delete','Clear cells'],['Esc','Finish editing']];
- showDlg(`<h3>Keyboard shortcuts</h3><table style="width:100%;border-collapse:collapse">${R.map(([k,d])=>`<tr><td style="padding:3px 0"><kbd>${k}</kbd></td><td>${d}</td></tr>`).join('')}</table><div class="acts"><button class="b" data-x="1">Close</button></div>`)}
+function dlgKeys(){const R=[
+['— File & Edit —',''],
+['Ctrl+S','Save'],['Ctrl+O','Open'],['Ctrl+E','New'],
+['Ctrl+Z','Undo'],['Ctrl+Y / Ctrl+Shift+Z','Redo'],
+['Ctrl+C / X / V','Copy / Cut / Paste'],['Ctrl+D','Duplicate'],['Ctrl+A','Select all'],
+['Delete / Backspace','Delete selected'],['Esc','Clear selection (also exits Preview)'],
+['Right-click','Context menu'],
+['— Move & Align —',''],
+['Arrows','Nudge 1px'],['Shift+Arrows','Nudge 10px'],
+['Shift+drag handle','Keep aspect ratio'],['Alt+drag a cell','Move / resize without smart-guide snapping'],
+['Ctrl+4 / 1 / 6','Align Left / Center / Right'],['Ctrl+8 / 3 / 2','Align Top / Middle / Bottom'],
+['Alt+K (or Alt+Shift+click)','Pick the key cell for Align'],
+['— Select & Group —',''],
+['Alt+click','Select a locked cell'],['Alt+T','Select all cells of the same type'],
+['Ctrl+G','Group selected cells into a folder'],['Ctrl+Shift+G','Ungroup selected folder / cells'],
+['F2 / double-click a name','Rename a cell or folder in the cell list'],
+['Ctrl+L','Highlight / un-highlight locked cells, then "Select all locked"'],
+['— Repeat & Notes —',''],
+['Alt+V / Alt+H','Repeat selection vertically / horizontally'],
+['Alt+R','Repeat as grid (rows × columns)'],['Alt+N','Note on the selected cell'],
+['— View & Zoom —',''],
+['Ctrl + / Ctrl −','Zoom in / out'],['Ctrl+Wheel','Zoom'],['Ctrl+0','Actual size (100%)'],
+['Ctrl+Shift+F','Fit whole page'],['Ctrl+Shift+E','Zoom to selection'],
+['Space+drag','Pan the canvas'],['Ctrl+Enter','Preview on / off (Esc also exits)'],
+['— Canvas tools —',''],
+["Ctrl+'",'Show / hide grid'],["Ctrl+Shift+'",'Snap to grid on / off'],
+['Alt+G','Smart guides on / off'],['Alt+M','Minimap on / off'],
+['Alt+U','Rulers and guides on / off'],['Alt+D','Measure tool (click 2 cells)'],
+['— Search & Tools —',''],
+['Ctrl+K','Search commands'],['Ctrl+H','Rename points (find & replace)'],
+['F5 / Ctrl+R','Reload (asks first if there are unsaved changes)'],
+['— Toolbox & Panels —',''],
+['Double-click tool','Add cell to the page'],['Enter / Space on tool','Add cell to the page'],
+['← / → on panel edge (Shift)','Resize panel (bigger steps)'],['Home / Esc / double-click edge','Reset panel width'],
+['— Table editing —',''],
+['Enter (table selected) / double-click','Edit table cells'],
+['Arrows / Tab','Move between cells (Shift = extend)'],
+['Enter / F2 / typing','Edit cell'],['Ctrl+B / I / U','Bold / Italic / Underline'],
+['Delete','Clear cells'],['Esc','Finish editing']];
+ showDlg(`<h3>Keyboard shortcuts</h3><div style="max-height:70vh;overflow:auto"><table style="width:100%;border-collapse:collapse">${R.map(([k,d])=>d===''?`<tr><td colspan="2" style="padding:10px 0 3px;font-weight:700;color:var(--mute)">${k}</td></tr>`:`<tr><td style="padding:3px 12px 3px 0;white-space:nowrap"><kbd>${k}</kbd></td><td>${d}</td></tr>`).join('')}</table></div><div class="acts"><button class="b" data-x="1">Close</button></div>`)}
 function dlgAbout(){const d=parseXML('x-ver').querySelectorAll('description');showDlg(`<h3>Synoptix v${VER}</h3><p style="color:var(--mute)">Cell properties are loaded from CellConfiguration.xml and CellStyles.xml. Extra editor cell: Table.</p><div style="max-height:260px;overflow:auto">${[...d].reverse().map(x=>`<div style="padding:2px 0"><b>${x.getAttribute('id')}</b> <span style="color:var(--mute)">${x.getAttribute('date')}</span> — ${esc(x.textContent)}</div>`).join('')}</div><div class="acts"><button class="b" data-x="1">Close</button></div>`)}
 addEventListener('keydown',ev=>{const t=ev.target;if(dlg.style.display=='flex'){if(ev.key=='Escape')hideDlg();return}const mod=ev.ctrlKey||ev.metaKey,fk=['s','o','e'].includes(ev.key.toLowerCase())&&mod;if(t.matches&&t.matches('input,textarea,select')&&!fk)return;if(preview&&ev.key!='Escape'&&!fk&&!(mod&&ev.key=='Enter'))return;
  if(RT.tedit&&tableKey(ev)){ev.preventDefault();return}
@@ -6156,9 +6194,7 @@ addEventListener('keydown',ev=>{if(ev.key!='Escape')return;
 (function(){const cm=document.getElementById('cm');
  page.addEventListener('contextmenu',()=>{setTimeout(()=>{if(cm.style.display!='block'||cm.querySelector('[data-c="rpt"]'))return;const sty=cm.querySelector('[data-c="sty"]');if(!sty)return;
    [['rpt','Replace type…'],['note','Note…']].reverse().forEach(([c,l])=>{const d=document.createElement('div');d.dataset.c=c;d.textContent=l;sty.after(d)})},0)})})();
-if(typeof dlgKeys=='function'){const _dk=dlgKeys;dlgKeys=function(){_dk();try{const tb=box.querySelector('table');if(!tb)return;
- const add=(k,d)=>{const tr=document.createElement('tr');tr.innerHTML=`<td style="padding:3px 0"><kbd>${k}</kbd></td><td>${d}</td>`;tb.appendChild(tr)};
- add('— New —','');add('Alt+R','Repeat as grid (rows × columns)');add('Alt+K','Pick the key cell for Align (or Alt+Shift+click)');add('Alt+N','Note on the selected cell');add('Alt+U','Rulers and guides on / off');add('Alt+D','Measure tool (click 2 cells)');add('Ctrl+L','Highlight locked cells, then “Select all locked”')}catch(e){dbg(e)}}}
+
 
 /* styles */
 const css=document.createElement('style');css.id='syn163-css';css.textContent=`
@@ -6548,6 +6584,23 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
    else if(grad&&!cell.bg&&!(p.zebra&&r%2==(p.header_row?0:1)))x+=`background:${g};`;
    return x?`<td data-r="${r}" data-c="${c}"${mid} style="${st};${x}"`:m})};
  try{refresh()}catch(x){}
+})();
+</script>
+<script>
+/* ===== Align keyboard shortcuts: Ctrl+4 Left, Ctrl+1 Center, Ctrl+6 Right, Ctrl+8 Top, Ctrl+3 Middle, Ctrl+2 Bottom ===== */
+(function(){
+ const MAP={Digit4:['l','Left'],Numpad4:['l','Left'],Digit1:['c','Center'],Numpad1:['c','Center'],Digit6:['r','Right'],Numpad6:['r','Right'],
+            Digit8:['t','Top'],Numpad8:['t','Top'],Digit3:['m','Middle'],Numpad3:['m','Middle'],Digit2:['b','Bottom'],Numpad2:['b','Bottom']};
+ addEventListener('keydown',ev=>{
+  if(!(ev.ctrlKey||ev.metaKey)||ev.altKey||ev.shiftKey)return;
+  const t=ev.target;if(t&&t.matches&&t.matches('input,textarea,select,[contenteditable="true"]'))return;
+  if(dlg.style.display=='flex'||preview||(typeof RT!='undefined'&&RT.tedit))return;
+  const m=MAP[ev.code];if(!m)return;
+  ev.preventDefault();ev.stopPropagation();
+  if(sel.length<2){toast('Select 2 or more cells to align');return}
+  act.align(m[0]);toast('Align '+m[1]);
+ },true);
+
 })();
 </script>
 </body>
