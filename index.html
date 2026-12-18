@@ -1074,7 +1074,23 @@ label:has(>input[type=checkbox]){cursor:pointer}
     </StyleDefinition>
 </Styles>
 </script>
-<script type="text/xml" id="x-ver"><version id='1.63'>
+<script type="text/xml" id="x-ver"><version id='1.79'>
+<description id='1.79' date='2026-12-18'>Export JSON: the informational table note is no longer shown; a plain "Exported" message appears unless there is a real warning (missing resources, duplicate IDs, extra chart series).</description>
+<description id='1.78' date='2026-12-18'>Export JSON: the toast no longer says "missing resources were not included" for every warning. It now shows the real note (e.g. tables are exported as cells) and lists missing images only when some really are missing.</description>
+<description id='1.77' date='2026-12-18'>Open: loose Color Rectangle + Text Label cells named TableN_rRcC_rect / _lbl (older saves, native JSON, IBMS) are grouped into ONE Table again (text, fill, font colour/size/alignment, merges, borders, bound points and state colours are kept).</description>
+<description id='1.76' date='2026-12-18'>Open: a saved Table is rebuilt as ONE Table (all cells, formulas, merges, widths, styles) instead of many Color Rectangle + Text Label cells. The full table definition is stored in the .rtpage (synoptix-extras.json) next to the exported cells.</description>
+<description id='1.75' date='2026-12-18'>Fix: desktop tool error "Cannot deserialize the current JSON array into type RTLib.Property" - an empty State list (digitaltransform) was written as "[]" in layout.xml / JSON; it is now omitted (or empty).</description>
+<description id='1.74' date='2026-12-18'>Open: the shadow layers written on Save / Export are merged back into the Color Rectangle (Box Shadow property restored), so the shape and its shadow open as ONE object instead of separate rectangles.</description>
+<description id='1.73' date='2026-12-18'>Shadow corner radius is exactly the Color Rectangle's Corner Radius on every shadow layer (canvas, Preview and export).</description>
+<description id='1.72' date='2026-12-18'>Shadow blur is smooth: the soft edge is built from 4-8 stacked layers (from +blur/2 outside to -blur/2 inside) with evenly rising coverage, so no visible bands / lines inside the shadow. Same on canvas, Preview and export.</description>
+<description id='1.71' date='2026-12-18'>Shadow Color Rectangle written on export has no border: Border Thickness 0 and Border Color = Shadow Color, so IBMS web cannot draw an outline around the shadow.</description>
+<description id='1.70' date='2026-12-18'>Box Shadow of Color Rectangle / Ellipse / Triangle is now drawn on the canvas and in Preview as real shapes (same as the shadow Color Rectangle written on export), so the design looks exactly like it will in IBMS web.</description>
+<description id='1.69' date='2026-12-18'>Box Shadow now works in IBMS web: IBMS ignores the shadow properties, so on Save / Export the shadow of a Color Rectangle (also Color Ellipse / Triangle) is written as a separate Color Rectangle (or Ellipse / Triangle) placed just behind the cell, using Shadow Color, X / Y offset and Blur (blur is drawn as a few soft halo layers). The shadow cell is named &lt;id&gt;_shadow (and _shadow_h1..); the original cell is exported with Enable Box Shadow off. The design canvas and Preview still show the normal shadow.</description>
+<description id='1.68' date='2026-12-18'>Table: body cells take the Color Rectangle design (Color 1 / Color 2, Color Style incl. linear and radial gradient, gradient angle, corner radius, opacity, border) and the header takes the Text Label design (font, size, style, alignment, margin, frame, colour). All of it is applied to every cell's Color Rectangle / Text Label on export, and gradient / header fonts show on the canvas (gradient shows when not editing cells).</description>
+<description id='1.67' date='2026-12-18'>Toolbox Table is a single Table cell again: click selects the whole table, double-click edits cells, and rows / columns / ranges are selected as before (all Table tab features). Each table cell is a Color Rectangle + Text Label: Text Label = the cell text or its bound point, Color Rectangle = cell fill + optional Colour point with State colours (Table tab > Points > Colour pt, or the panel). On export / save to IBMS the table is written as native Color Rectangle + Text Label cells.</description>
+<description id='1.66' date='2026-12-18'>New "Table cells" ribbon tab for tables built from Color Rectangle + Text Label cells (shows whenever a cell of such a table is selected): Select table (move as a group), Row above/below, Col left/right, Delete row/col, Row height / Column width, Equal rows/cols, Merge / Unmerge, Header style, Bold/Italic/Underline, text size, text colour, cell fill, alignment, border thickness and colour. The table is found again after save/reload from the cell IDs (TableN_r1c1_rect / _lbl).</description>
+<description id='1.65' date='2026-12-18'>Toolbox Table now creates a real grid of Color Rectangle + Text Label cells (5 rows x 4 columns, blue header row) instead of the single Table cell. Every rectangle and label is a normal cell: bind points, set State colours, move, resize, Grid repeat. Old Table cells in existing pages still open.</description>
+<description id='1.64' date='2026-12-18'>Table cells are now built from Color Rectangle + Text Label: every table cell exports as a native Color Rectangle (fill, border, optional point + state colours) with a Text Label on top (static text/formula result or bound point), so tables work in IBMS. All Table tab features (merge, insert/delete, resize, sort, paste ...) are unchanged. Table panel: Colour point + State colours per cell. Preview colours the table cell from its Colour point.</description>
 <description id='1.63' date='2026-12-18'>Grid repeat (rows × columns); distribute with exact gap; key cell for Align / Match size; smart guides while resizing a group; one-click Select all locked; rulers with custom snapping guides; measure tool; replace cell type (Text Label ⇄ Digital Text etc.); cell notes; colour swatches of colours used on the page; export page as PNG / PDF; last 5 saved versions + backup reminder.</description>
 <description id='1.62' date='2026-12-17'>New themes (Forest, Mist, Dusk, Teal Night, Slate); custom theme Grid colour now applies to the page grid and workspace dots in light and dark; Exit button removed; autosave falls back to IndexedDB when browser storage is full and warns again after every new failure; handled errors are logged instead of swallowed; XML/HTML escaping hardened in two spots; accessibility labels, dialog roles and focus outlines added; dead CSS removed; cell text is now light on dark themes (was black on dark), Image Switch and other State/Overrides cells now follow DO/DI points whose live value is a label (On/Off, Start/Stop, true/false) or a state position, mapped onto the cell's 0/1 states, preview simulation data now runs on one shared timeline (all points update on the same tick), preview blinking is now phase-locked so all blinking points flash at the same instant, and empty (auto) text colour now follows the cell behind it, so text on a light card stays dark in dark themes; Point Details import keeps Modbus/SiPass/Camera points (type guessed and flagged) instead of dropping them.</description>
 <description id='1.61' date='2026-12-16'>Undo/Redo now first records any pending property edit (e.g. Button Color picked from the colour picker) so the edit itself can be undone; live pane edits are also committed to history 0.5s after the last change.</description>
@@ -1136,7 +1152,18 @@ label:has(>input[type=checkbox]){cursor:pointer}
  <Property group='Header' name='header_back' label='Header Background' type='color' />
  <Property group='Header' name='header_fontcolor' label='Header Font Color' type='color' />
  <Property group='Header' name='header_bold' label='Header Bold' type='boolean' />
- <Property group='Body' name='back_color' label='Background Color' type='color' />
+ <Property group='Header' name='header_fontfamily' label='Header Font' type='fontname' />
+ <Property group='Header' name='header_fontsize' label='Header Font Size' type='int' />
+ <Property group='Header' name='header_fontstyle' label='Header Font Style' type='fontstyle' />
+ <Property group='Header' name='header_textalign' label='Header Text Alignment' type='textchoice' choices='Left,Right,Center' />
+ <Property group='Header' name='header_margin' label='Header Margin' type='int' />
+ <Property group='Header' name='header_frame' label='Header Enable Frame' type='boolean' />
+ <Property group='Body' name='back_color' label='Color 1 (Background)' type='color' />
+ <Property group='Body' name='rect_color2' label='Color 2 (gradient)' type='color' />
+ <Style    group='Body' type='Color Style' label='Color Style' />
+ <Property group='Body' name='rect_angle' label='Gradient Angle' type='int' />
+ <Property group='Body' name='rect_corner_radius' label='Corner Radius' type='double' />
+ <Property group='Body' name='rect_opacity' label='Opacity' type='percentage' />
  <Property group='Body' name='zebra' label='Striped Rows' type='boolean' />
  <Property group='Body' name='zebra_color' label='Stripe Color' type='color' />
  <Property group='Border' name='show_grid' label='Show Gridlines' type='boolean' />
@@ -1437,8 +1464,16 @@ function shape(e,p,kind,frame){const w=e.w,h=e.h,bt=+p.border_thickness||0,id='g
  else if(kind=='ellipse')s=`<ellipse cx="${w/2}" cy="${h/2}" rx="${Math.max(w/2-hf,1)}" ry="${Math.max(h/2-hf,1)}" ${st}/>`;
  else if(kind=='tri')s=`<polygon points="${w/2},${hf} ${w-hf},${h-hf} ${hf},${h-hf}" transform="rotate(${+p.rotation_angle||0} ${w/2} ${h/2})" ${st}/>`;
  else s=`<polygon points="${[0,1,2,3,4,5].map(i=>`${w/2+(w/2-hf)*Math.cos(i*Math.PI/3)},${h/2+(h/2-hf)*Math.sin(i*Math.PI/3)}`).join(' ')}" ${st}/>`;
- const shadow=p.shadow_enabled?`filter:drop-shadow(${+p.shadow_x||0}px ${+p.shadow_y||0}px ${Math.max(0,+p.shadow_blur||0)}px ${esc(p.shadow_color||"#000000")});overflow:visible;`:"";
- return`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="opacity:${opa(p.opacity)};${shadow}"><defs>${defs}</defs>${s}</svg>`}
+ const __rs=!frame&&(kind=='rect'||kind=='ellipse'||kind=='tri')&&(p.shadow_enabled===true||p.shadow_enabled===1||/^(true|1|yes)$/i.test(String(p.shadow_enabled||'')));let shLayers='';
+ if(__rs){/* v1.70: shadow drawn as real shapes (same as the exported shadow Color Rectangle), not a CSS filter */
+  const sx=+p.shadow_x||0,sy=+p.shadow_y||0,bl=Math.max(0,+p.shadow_blur||0),sc=esc(p.shadow_color||"#000000"),cr0=+p.corner_radius||0,nn=bl>0?Math.min(8,Math.max(4,Math.round(bl/1.5))):1;
+  const one=(g,o)=>{const a=`fill="${sc}" fill-opacity="${o}" stroke="none"`,gw=Math.max(1,w+2*g),gh=Math.max(1,h+2*g);
+   if(kind=='rect')return`<rect x="${sx-g}" y="${sy-g}" width="${gw}" height="${gh}" rx="${cr0}" ${a}/>`;
+   if(kind=='ellipse')return`<ellipse cx="${w/2+sx}" cy="${h/2+sy}" rx="${gw/2}" ry="${gh/2}" ${a}/>`;
+   return`<polygon points="${w/2+sx},${sy-g} ${w+sx+g},${h+sy+g} ${sx-g},${h+sy+g}" transform="rotate(${+p.rotation_angle||0} ${w/2} ${h/2})" ${a}/>`};
+  for(let i=0;i<nn;i++)shLayers+=one(nn>1?bl/2-i*bl/(nn-1):0,1/(nn-i))}
+ const shadow=__rs?"overflow:visible;":p.shadow_enabled?`filter:drop-shadow(${+p.shadow_x||0}px ${+p.shadow_y||0}px ${Math.max(0,+p.shadow_blur||0)}px ${esc(p.shadow_color||"#000000")});overflow:visible;`:"";
+ return`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="opacity:${opa(p.opacity)};${shadow}"><defs>${defs}</defs>${shLayers}${s}</svg>`}
 </script>
 <script>
 // ----- table model -----
@@ -1768,7 +1803,7 @@ if(t.dataset.gh){const[sx,sy]=t.dataset.gh.split(',').map(Number),B=grpBounds();
    drag(m=>{const p=pt(m),dx=p.x-start.x,dy=p.y-start.y;if(!marquee&&Math.hypot(dx,dy)<3)return;marquee=true;const x=Math.min(start.x,p.x),y=Math.min(start.y,p.y),w=Math.abs(dx),h=Math.abs(dy);Object.assign(mq.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
     seen=mqOrder(seen,S.els.filter(q=>q.x>=x&&q.y>=y&&q.x+q.w<=x+w&&q.y+q.h<=y+h),start);sel=[...new Set([...base,...seen])];paintSelFast();mq.style.display='block';status()},()=>{mq.style.display='none';renderCanvas();renderPane();renderRibbon()});return}
   const mv=free().map(x=>({x,ox:x.x,oy:x.y}));if(!mv.length||!sel.includes(id))return;let moved=false;
-  drag(m=>{const p=pt(m),dx=p.x-start.x,dy=p.y-start.y;if(!moved&&Math.hypot(dx,dy)<3)return;moved=true;const mnx=Math.min(...mv.map(o=>o.ox)),mny=Math.min(...mv.map(o=>o.oy)),cdx=Math.max(dx,-Math.max(0,mnx)),cdy=Math.max(dy,-Math.max(0,mny));mv.forEach(o=>{o.x.x=Math.max(0,gs(o.ox+cdx));o.x.y=Math.max(0,gs(o.oy+cdy))});sgApply(mv,m.altKey);moveNodes(mv);grpPaint();status()},()=>{sgClear();if(moved){commit();renderPane()}});return}
+  drag(m=>{const p=pt(m),dx=p.x-start.x,dy=p.y-start.y;if(!moved&&Math.hypot(dx,dy)<3)return;moved=true;const mnx=Math.min(...mv.map(o=>o.ox)),mny=Math.min(...mv.map(o=>o.oy)),cdx=Math.max(dx,-Math.max(0,mnx)),cdy=Math.max(dy,-Math.max(0,mny));{const bx=Math.min(...mv.map(o=>o.ox)),by=Math.min(...mv.map(o=>o.oy)),sx=mv.length>1?gs(bx+cdx)-bx:null,sy=mv.length>1?gs(by+cdy)-by:null;mv.forEach(o=>{o.x.x=Math.max(0,sx===null?gs(o.ox+cdx):o.ox+sx);o.x.y=Math.max(0,sy===null?gs(o.oy+cdy):o.oy+sy)})}sgApply(mv,m.altKey);moveNodes(mv);grpPaint();status()},()=>{sgClear();if(moved){commit();renderPane()}});return}
  const base=multi?[...sel]:[];if(!multi)sel=[];refresh();let marquee=false,seen=[];
  drag(m=>{const p=pt(m),dx=p.x-start.x,dy=p.y-start.y;if(!marquee&&Math.hypot(dx,dy)<3)return;marquee=true;const x=Math.min(start.x,p.x),y=Math.min(start.y,p.y),w=Math.abs(dx),h=Math.abs(dy);Object.assign(mq.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
   seen=mqOrder(seen,S.els.filter(e=>e.x>=x&&e.y>=y&&e.x+e.w<=x+w&&e.y+e.h<=y+h),start);sel=[...new Set([...base,...seen])];paintSelFast();mq.style.display='block';status()},()=>{mq.style.display='none';renderCanvas();renderPane();renderRibbon()})});
@@ -1808,7 +1843,7 @@ const RIB={
  home:[['File',[['New','newc','Clear workspace (Ctrl+E)'],['Open','open','Open .rtpage / .json (Ctrl+O)'],['Save','save','Save design (Ctrl+S)'],['Export JSON','exp','Export with metadata']]],
   ['Clipboard',[['Cut','cut'],['Copy','copy','Ctrl+C'],['Paste','paste','Ctrl+V'],['Duplicate','dup','Ctrl+D'],['Delete','del','Delete']]],['History',[['↶ Undo','undo','Ctrl+Z'],['↷ Redo','redo','Ctrl+Y']]],['Select',[['Select all','all','Ctrl+A'],['Same type','sty','Select all cells of the same type (Alt+T)'],['Deselect','none','Esc']]]],
  arrange:[['Align',[['⇤ Left','al'],['↔ Center','ac'],['⇥ Right','ar'],['⤒ Top','at'],['↕ Middle','am'],['⤓ Bottom','ab']]],['Distribute',[['H-Space','dh'],['V-Space','dv']]],['Repeat',[['⇕ Vertical','rv','Repeat selection vertically (Alt+V)'],['⇔ Horizontal','rh','Repeat selection horizontally (Alt+H)']]],['Size',[['Match W','mw'],['Match H','mh'],['Match Size','ms']]],['Order',[['To Front','front'],['To Back','back']]],['Lock',[['🔒 Lock','lk'],['🔓 Unlock','ul']]]],
- view:[['Zoom',[['−','zout','Zoom out (Ctrl+−)'],['%','zl'],['+','zin','Zoom in (Ctrl++)'],['100%','z100','Actual size (Ctrl+0)'],['Fit page','fit','Fit whole page (Ctrl+Shift+F)'],['Selection','zsel','Zoom to selection (Ctrl+Shift+E)']]],['Canvas',[['Grid','grid','Show / hide grid (Ctrl+G)'],['Snap','snap','Snap to grid (Ctrl+Shift+G)'],['🔒 Locked','hll','Highlight locked cells (Ctrl+L)'],['🗺 Map','mm','Minimap on / off (Alt+M)'],['📐 Guides','sg','Smart guides on / off (Alt+G). Hold Alt while dragging to ignore'],['▶ Preview','prev','Preview on / off (Ctrl+Enter, Esc to exit)']]],['Help',[['Shortcuts','keys','Keyboard shortcuts']]]],
+ view:[['Zoom',[['−','zout','Zoom out (Ctrl+−)'],['%','zl'],['+','zin','Zoom in (Ctrl++)'],['100%','z100','Actual size (Ctrl+0)'],['Fit page','fit','Fit whole page (Ctrl+Shift+F)'],['Selection','zsel','Zoom to selection (Ctrl+Shift+E)']]],['Canvas',[['Grid','grid','Show / hide grid (Ctrl+\')'],['Snap','snap','Snap to grid (Ctrl+Shift+\')'],['🔒 Locked','hll','Highlight locked cells (Ctrl+L)'],['🗺 Map','mm','Minimap on / off (Alt+M)'],['📐 Guides','sg','Smart guides on / off (Alt+G). Hold Alt while dragging to ignore'],['▶ Preview','prev','Preview on / off (Ctrl+Enter, Esc to exit)']]],['Help',[['Shortcuts','keys','Keyboard shortcuts']]]],
  table:[['Font',[['B','tb','Bold'],['I','ti','Italic'],['U','tu','Underline'],['@color:tc:A','tc','Text color'],['@color:tbg:Fill','tbg','Cell fill'],['@size','tfs']]],['Align',[['⇤','tal','Left'],['↔','tac','Center'],['⇥','tar','Right']]],
   ['Rows',[['+ Above','tra'],['+ Below','trb'],['− Delete','trd']]],['Columns',[['+ Left','tcl'],['+ Right','tcr'],['− Delete','tcd']]],['Cells',[['Merge','tmg'],['Unmerge','tum'],['Clear','tcx'],['Clear fmt','tcf']]],['Data',[['Sort A→Z','tsa'],['Sort Z→A','tsz'],['Equal sizes','teq']]],['',[['✓ Done','tdone']]]]};
 const CMD={newc:()=>dlgNew(),open:()=>dlgOpen(),save:()=>dlgSave(false),exp:()=>dlgSave(true),copy:act.copy,cut:act.cut,paste:act.paste,dup:act.dup,del:act.del,undo,redo,all:act.all,none:act.none,
@@ -1819,8 +1854,8 @@ const CMD={newc:()=>dlgNew(),open:()=>dlgOpen(),save:()=>dlgSave(false),exp:()=>
  tb:()=>tops.fmt('b'),ti:()=>tops.fmt('i'),tu:()=>tops.fmt('u'),tal:()=>tops.fmt('al','Left'),tac:()=>tops.fmt('al','Center'),tar:()=>tops.fmt('al','Right'),
  tra:()=>tops.ins('r',false),trb:()=>tops.ins('r',true),trd:()=>tops.del('r'),tcl:()=>tops.ins('c',false),tcr:()=>tops.ins('c',true),tcd:()=>tops.del('c'),
  tmg:tops.merge,tum:tops.unmerge,tcx:tops.clear,tcf:tops.clearFmt,tsa:()=>tops.sort(false),tsz:()=>tops.sort(true),teq:tops.equal,tdone:()=>exitTable()};
-function renderRibbon(){const showT=tableSelected()||RT.tedit;if(rtab=='table'&&!showT)rtab='home';
- $('#tabs').innerHTML=[['home','Home'],['arrange','Arrange'],['view','View'],...(showT?[['table','Table']]:[])].map(([k,l])=>`<button class="rt${k==rtab?' on':''}${k=='table'?' tbl':''}" data-rt="${k}">${l}</button>`).join('')+`<span class="brand">Theme</span>`;
+function renderRibbon(){const showT=tableSelected()||RT.tedit;if(rtab=='table'&&!showT)rtab='home';if(rtab=='gtable'&&!(window.gtOn&&window.gtOn()))rtab='home';
+ $('#tabs').innerHTML=[['home','Home'],['arrange','Arrange'],['view','View'],...(showT?[['table','Table']]:[]),...(window.gtOn&&window.gtOn()?[['gtable','Table cells']]:[])].map(([k,l])=>`<button class="rt${k==rtab?' on':''}${k=='table'?' tbl':''}" data-rt="${k}">${l}</button>`).join('')+`<span class="brand">Theme</span>`;
  const n=free().length,q=k=>$(`#rib [data-c="${k}"]`);
  $('#rib').innerHTML=RIB[rtab].map(([lab,its])=>`<div class="rg"><div class="ri">${its.map(([l,k,tip])=>{
   if(k=='zl')return`<span id="zl">${Math.round(S.zoom*100)}%</span>`;
@@ -1981,14 +2016,14 @@ function dlgRepeat(ax){if(!free().length){toast('Select a cell first');return}co
  const go=()=>{const n=Math.floor(+$('#rpN').value),g=+$('#rpS').value;if(!(n>=1&&n<=500)){$('#rpE').textContent='Number of copies must be 1 to 500';return}if(!Number.isFinite(g)){$('#rpE').textContent='Enter a valid spacing';return}
   const m=repeatSel(ax,n,g,$('#rpI').checked);hideDlg();toast(m+' cop'+(m==1?'y':'ies')+' created')};
  $('#rpOK').onclick=go;box.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();go()}}));setTimeout(()=>{const i=$('#rpN');i&&(i.focus(),i.select())},0)}
-function dlgKeys(){const R=[['Ctrl+S / O / E','Save / Open / New'],['Ctrl+Z / Y','Undo / Redo (Ctrl+Shift+Z also redoes)'],['Ctrl+C / X / V / D','Copy / Cut / Paste / Duplicate'],['Ctrl+A','Select all'],['Delete / Backspace','Delete selected'],['Arrows (Shift)','Nudge 1px (10px)'],['Esc','Clear selection'],['— Search & tools —',''],['Ctrl+K','Search commands'],['Ctrl+H','Rename points (find & replace)'],['F5 / Ctrl+R','Reload (asks first if there are unsaved changes)'],['— View —',''],['Ctrl + / Ctrl −','Zoom in / out'],['Ctrl+0','Actual size (100%)'],['Ctrl+Shift+F','Fit whole page'],['Ctrl+G','Show / hide grid'],['Ctrl+Shift+G','Snap to grid on / off'],['Ctrl+L','Highlight / un-highlight locked cells'],['Alt+drag a cell','Move / resize without smart-guide snapping'],['Ctrl+Shift+E','Zoom to selection'],['Alt+V / Alt+H','Repeat selection vertically / horizontally'],['Alt+T','Select all cells of the same type'],['Alt+G','Smart guides on / off'],['Alt+M','Minimap on / off (off by default)'],['Arrows','Nudge; smart guides show when edges / centres line up'],['Ctrl+Enter','Preview on / off (Esc also exits)'],['Ctrl+Wheel','Zoom'],['Space+drag','Pan the canvas'],['— Editing —',''],['Shift+drag handle','Keep aspect ratio'],['Right-click','Context menu'],['Alt+click','Select a locked cell'],['Enter (table selected)','Edit table cells'],['— Toolbox & panels —',''],['Double-click tool','Add cell to the page'],['Enter / Space on tool','Add cell to the page'],['← / → on panel edge (Shift)','Resize panel (bigger steps)'],['Home / Esc / double-click edge','Reset panel width'],['— Table cell editing —',''],['Double-click table','Edit cells'],['Arrows / Tab','Move between cells (Shift = extend)'],['Enter / F2 / typing','Edit cell'],['Ctrl+B / I / U','Bold / Italic / Underline'],['Delete','Clear cells'],['Esc','Finish editing']];
+function dlgKeys(){const R=[['Ctrl+S / O / E','Save / Open / New'],['Ctrl+Z / Y','Undo / Redo (Ctrl+Shift+Z also redoes)'],['Ctrl+C / X / V / D','Copy / Cut / Paste / Duplicate'],['Ctrl+A','Select all'],['Delete / Backspace','Delete selected'],['Arrows (Shift)','Nudge 1px (10px)'],['Esc','Clear selection'],['— Search & tools —',''],['Ctrl+K','Search commands'],['Ctrl+H','Rename points (find & replace)'],['F5 / Ctrl+R','Reload (asks first if there are unsaved changes)'],['— View —',''],['Ctrl + / Ctrl −','Zoom in / out'],['Ctrl+0','Actual size (100%)'],['Ctrl+Shift+F','Fit whole page'],['Ctrl+G','Group selected cells into a folder (cell list)'],['Ctrl+Shift+G','Ungroup the selected folder / cells'],["Ctrl+'",'Show / hide grid'],["Ctrl+Shift+'",'Snap to grid on / off'],['F2 / double-click a name','Rename a cell or folder in the cell list'],['Ctrl+L','Highlight / un-highlight locked cells'],['Alt+drag a cell','Move / resize without smart-guide snapping'],['Ctrl+Shift+E','Zoom to selection'],['Alt+V / Alt+H','Repeat selection vertically / horizontally'],['Alt+T','Select all cells of the same type'],['Alt+G','Smart guides on / off'],['Alt+M','Minimap on / off (off by default)'],['Arrows','Nudge; smart guides show when edges / centres line up'],['Ctrl+Enter','Preview on / off (Esc also exits)'],['Ctrl+Wheel','Zoom'],['Space+drag','Pan the canvas'],['— Editing —',''],['Shift+drag handle','Keep aspect ratio'],['Right-click','Context menu'],['Alt+click','Select a locked cell'],['Enter (table selected)','Edit table cells'],['— Toolbox & panels —',''],['Double-click tool','Add cell to the page'],['Enter / Space on tool','Add cell to the page'],['← / → on panel edge (Shift)','Resize panel (bigger steps)'],['Home / Esc / double-click edge','Reset panel width'],['— Table cell editing —',''],['Double-click table','Edit cells'],['Arrows / Tab','Move between cells (Shift = extend)'],['Enter / F2 / typing','Edit cell'],['Ctrl+B / I / U','Bold / Italic / Underline'],['Delete','Clear cells'],['Esc','Finish editing']];
  showDlg(`<h3>Keyboard shortcuts</h3><table style="width:100%;border-collapse:collapse">${R.map(([k,d])=>`<tr><td style="padding:3px 0"><kbd>${k}</kbd></td><td>${d}</td></tr>`).join('')}</table><div class="acts"><button class="b" data-x="1">Close</button></div>`)}
 function dlgAbout(){const d=parseXML('x-ver').querySelectorAll('description');showDlg(`<h3>Synoptix v${VER}</h3><p style="color:var(--mute)">Cell properties are loaded from CellConfiguration.xml and CellStyles.xml. Extra editor cell: Table.</p><div style="max-height:260px;overflow:auto">${[...d].reverse().map(x=>`<div style="padding:2px 0"><b>${x.getAttribute('id')}</b> <span style="color:var(--mute)">${x.getAttribute('date')}</span> — ${esc(x.textContent)}</div>`).join('')}</div><div class="acts"><button class="b" data-x="1">Close</button></div>`)}
 addEventListener('keydown',ev=>{const t=ev.target;if(dlg.style.display=='flex'){if(ev.key=='Escape')hideDlg();return}const mod=ev.ctrlKey||ev.metaKey,fk=['s','o','e'].includes(ev.key.toLowerCase())&&mod;if(t.matches&&t.matches('input,textarea,select')&&!fk)return;if(preview&&ev.key!='Escape'&&!fk&&!(mod&&ev.key=='Enter'))return;
  if(RT.tedit&&tableKey(ev)){ev.preventDefault();return}
  const c=ev.ctrlKey||ev.metaKey,k=ev.key.toLowerCase(),s=ev.shiftKey;let h=true;
  if(ev.altKey&&!c&&!s&&SCUT[ev.code]){SCUT[ev.code]()}else if(c&&k=='s')dlgSave(false);else if(c&&k=='o')dlgOpen();else if(c&&s&&k=='e')zoomSel();else if(c&&k=='e')dlgNew();else if(c&&k=='z'&&!s)undo();else if(c&&(k=='y'||(k=='z'&&s)))redo();
- else if(c&&k=='a')act.all();else if(c&&k=='c')act.copy();else if(c&&k=='x')act.cut();else if(c&&k=='v')act.paste();else if(c&&k=='d')act.dup();else if(c&&k=='0')setZoom(1);else if(c&&s&&k=='f')act.fit();else if(c&&s&&k=='g')CMD.snap();else if(c&&k=='g')CMD.grid();else if(c&&k=='l')toggleLocked();else if(c&&k=='enter')act.prev();else if(c&&(k=='='||k=='+'))setZoom(S.zoom+.1);else if(c&&k=='-')setZoom(S.zoom-.1);
+ else if(c&&k=='a')act.all();else if(c&&k=='c')act.copy();else if(c&&k=='x')act.cut();else if(c&&k=='v')act.paste();else if(c&&k=='d')act.dup();else if(c&&k=='0')setZoom(1);else if(c&&s&&k=='f')act.fit();else if(c&&s&&k=='g')GRP.ungroup();else if(c&&k=='g')GRP.group();else if(c&&ev.code=='Quote'&&s)CMD.snap();else if(c&&ev.code=='Quote')CMD.grid();else if(c&&k=='l')toggleLocked();else if(c&&k=='enter')act.prev();else if(c&&(k=='='||k=='+'))setZoom(S.zoom+.1);else if(c&&k=='-')setZoom(S.zoom-.1);
  else if(k=='escape'){if(preview)act.prev();else act.none()}else if(k=='delete'||k=='backspace')act.del();else if(k=='enter'&&tableSelected()&&!preview)enterTable(selEls()[0]);
  else if(k.startsWith('arrow')){const n=s?10:1;act.nudge(k=='arrowleft'?-n:k=='arrowright'?n:0,k=='arrowup'?-n:k=='arrowdown'?n:0)}else h=false;
  if(h)ev.preventDefault()});
@@ -2734,7 +2769,7 @@ pInput=function(e,pr,val,attrs,dis){const t=pr.type,n=pr.name;
  return _pInput(e,pr,val,attrs,dis)};
 const _tableUI=tableUI;
 tableUI=function(e){const sel=RT.tedit==e.uid&&RT.tsel?e.p.tcells[RT.tsel.ar][RT.tsel.ac]:null;
- return _tableUI(e)+`<div class="sec" style="margin-top:8px">Points</div>${sel?`<div class="f"><label>Cell ${colName(RT.tsel.ac)}${RT.tsel.ar+1}</label><span class="cw"><input type="text" readonly value="${esc(sel.pt?sel.pt.name+' ('+sel.pt.type+')':'(not bound)')}"><button class="b mini" data-x2="tpt">…</button><button class="b mini" data-x2="tunb">×</button></span></div>`:'<div style="color:var(--mute);font-size:12px">Select a cell (double-click the table) to bind a point to it.</div>'}<button class="b mini" data-x2="tfill" style="margin-top:4px">+ Add points as rows…</button>`};
+ return _tableUI(e)+`<div class="sec" style="margin-top:8px">Text Label (value) point</div>${sel?`<div class="f"><label>Cell ${colName(RT.tsel.ac)}${RT.tsel.ar+1}</label><span class="cw"><input type="text" readonly value="${esc(sel.pt?sel.pt.name+' ('+sel.pt.type+')':'(not bound)')}"><button class="b mini" data-x2="tpt">…</button><button class="b mini" data-x2="tunb">×</button></span></div>`:'<div style="color:var(--mute);font-size:12px">Select a cell (double-click the table) to bind a point to it.</div>'}<button class="b mini" data-x2="tfill" style="margin-top:4px">+ Add points as rows…</button>`};
 const _rp=renderPane;
 renderPane=function(){if(tab=='r')return renderRes();_rp()};
 function renderRes(){const pane=$('#pane'),used={};S.els.forEach(e=>{const v=e.p.default_image;if(v)used[v]=(used[v]||0)+1});
@@ -2799,6 +2834,7 @@ function valStr(e,name,ox,oy){switch(name){case'left':return toStr(e.x+ox);case'
  if(name==='digitaltransform'&&typeof p[name]==='string'&&p[name].trim())return NDT.native(p[name],e);
  /* editor-defined states (array of {state, prop:value...}) are written as a native <DigitalTransform> table so State/Overrides survive save/export/re-import */
  if(name==='digitaltransform'&&Array.isArray(p[name])&&p[name].length){const o=dtArr2Obj(p[name],e);return(o.values.length||o.nodata)?NDT.toXml(o,e):''}
+ if(name==='digitaltransform'&&Array.isArray(p[name]))return'';
  return toStr(p[name])}
 const geoNames=['left','top','width','height'];
 function buildLayout(){const ox=S.page.ox||0,oy=S.page.oy||0,out=['<Cells>'];
@@ -2809,6 +2845,7 @@ function buildLayout(){const ox=S.page.ox||0,oy=S.page.oy||0,out=['<Cells>'];
    const current=valStr(e,n,ox,oy),last=lastOriginal.get(n);
    if(hadValue&&last!==undefined&&toStr(current)===toStr(last))s=toStr(original);
    else if(!hadValue&&e.p&&Object.prototype.hasOwnProperty.call(e.p,n))s=(n==='item_list'||n==='digitaltransform')?current:toStr(e.p[n]);
+   if(n==='digitaltransform'&&e.p&&Array.isArray(e.p[n])&&!e.p[n].length&&!hadValue)return;/* v1.75: empty state list is never written as "[]" (desktop tool: cannot deserialize JSON array into RTLib.Property) */
    const attrs=Object.entries(a).filter(([k])=>!['value','__originalValue','__hadValue'].includes(k)).map(([k,v])=>`${k}="${xa(v)}"`).join(' ');
    out.push(`    <Property ${attrs}>`);if(hadValue||(n==='rotation'&&e.rot)||geoNames.includes(n)||n==='__rte_locked__'||n==='id'||e.p&&Object.prototype.hasOwnProperty.call(e.p,n))out.push(`      <Value>${xe(s)}</Value>`);out.push('    </Property>')};
   if(!raw.length){raw=[{...metaOf('id'),type:'',label:'id'},{...metaOf('left'),type:'',label:'left'},{...metaOf('top'),type:'',label:'top'},{...metaOf('width'),label:'Width'},{...metaOf('height'),label:'Height'},{type:'',name:'__rte_locked__',label:'',metatype:'',required:'false'}]}
@@ -3426,6 +3463,7 @@ renderObjBar();startup();
     if(name.startsWith('__editor_')||name.startsWith('editor.')||name.startsWith('__style.')||false)continue;
     if(optionalImageNames.has(name)&&!hasImageValue(value))continue;
     const indices=indicesByName.get(name);
+    if(name==='digitaltransform'&&Array.isArray(value)&&!value.length){if(!(indices&&indices.length))continue;indices.forEach(idx=>{raw[idx]={...raw[idx],value:''}});continue}/* v1.75 */
     if(name==='__rte_locked__'&&(!indices||!indices.length))continue;
     if(indices&&indices.length){
      const last=raw[indices[indices.length-1]],lastValue=last&&last.value;
@@ -3501,7 +3539,7 @@ renderObjBar();startup();
  }
  function exportWarnings(data){const w=[],ids={};S.els.forEach(e=>{ids[e.p.id]=(ids[e.p.id]||0)+1});
   Object.entries(ids).forEach(([k,n])=>{if(n>1)w.push('Duplicate cell ID "'+k+'" used '+n+' times')});
-  if(S.els.some(e=>e.type==='table'))w.push('Table cells are editor-only (not a native IBMS cell type) - they will not work in IBMS.');
+  if(S.els.some(e=>e.type==='table'))w.push('Tables are exported as native Color Rectangle + Text Label cells (one pair per table cell).');
   
   S.els.forEach(e=>{if(/chart$/.test(e.type)&&Array.isArray(e.p.series)&&e.p.series.length>3)w.push('"'+e.p.id+'": native format holds 3 series; extra series are dropped.')});
   return w}
@@ -3516,7 +3554,13 @@ renderObjBar();startup();
   if(!check.ok){showDlg(`<h3>JSON validation failed</h3><div class="pro-ai-result">${esc(check.errors.join('\n'))}</div><div class="acts"><button class="b" data-x="1">Close</button></div>`);return}
   // Export JSON: Save-as window, starting in the last opened/saved folder
   const warns=exportWarnings(check.data);
-  saveFile(baseName()+'.json',JSON.stringify(check.data,null,2)).then(ok=>{if(ok&&warns.length)toast('Exported with '+warns.length+' warning(s) - missing resources were not included')});
+  const __fn=baseName()+'.json';saveFile(__fn,JSON.stringify(check.data,null,2)).then(ok=>{if(!ok)return;
+   /* v1.78: the toast now says what the warning really is (it used to always claim "missing resources") */
+   const miss=missingRes();if(miss.size)warns.unshift(miss.size+' missing resource(s) were not included: '+[...miss.keys()].slice(0,3).join(', ')+(miss.size>3?' ...':''));
+   const real=warns.filter(w=>!/^Tables are exported as native/.test(w));/* v1.79: the table note is only informational, not shown as a warning */
+   if(!real.length){toast('Exported '+__fn);return}
+   if(miss.size)toast('Exported '+__fn+' with '+real.length+' warning(s): '+real[0]);
+   else toast('Exported '+__fn+' with '+real.length+' warning(s): '+real.join(' | '))});
  };
 
 })();
@@ -4647,7 +4691,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
  function collect(){const m=new Map();
   const add=(pt,e)=>{if(!pt||!pt.name)return;let o=m.get(pt.name);if(!o){o={name:pt.name,type:pt.type||'AI',states:new Set(),cells:0};m.set(pt.name,o)}o.cells++;if(e)cellStates(e).forEach(x=>o.states.add(x))};
   S.els.forEach(e=>{ptParseRaw(e.p.property).forEach((pt,i)=>add(pt,i==0?e:null));
-   if(Array.isArray(e.p.tcells))e.p.tcells.forEach(r=>r.forEach(c=>c&&c.pt&&add(c.pt)));
+   if(Array.isArray(e.p.tcells))e.p.tcells.forEach(r=>r.forEach(c=>{c&&c.pt&&add(c.pt);c&&c.rpt&&add(c.rpt)}));
    if(Array.isArray(e.p.series))e.p.series.forEach(s=>s&&s.pt&&add(s.pt))});
   return[...m.values()]}
  function scoped(){const all=collect(),N=tplSet();all.forEach(p=>p.inTpl=N?N.has(p.name.trim().toLowerCase()):null);return N&&OPT.only?all.filter(p=>p.inTpl):all}
@@ -4796,7 +4840,7 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
  const tcss=document.createElement('style');tcss.textContent='#pvtip{position:fixed;display:none;z-index:12;pointer-events:none;max-width:340px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(2,6,23,.3);padding:6px 9px;font:12px/1.4 system-ui,Segoe UI,sans-serif}#pvtip .h{font-weight:700;margin-bottom:3px}#pvtip .r{display:flex;gap:8px;align-items:baseline;justify-content:space-between}#pvtip .r b{font:600 12px ui-monospace,Menlo,monospace}#pvtip .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}#pvtip .o{color:var(--mute)}#pvtip .w{font-size:10px;font-weight:600;color:#b45309;margin:-1px 0 3px 0}:root[data-theme=dark] #pvtip .w{color:#fbbf24}.el.unm{outline:2px dashed #f59e0b!important;outline-offset:1px}.el.unm::after{content:"⚠";position:absolute;right:-7px;top:-9px;width:16px;height:16px;line-height:16px;text-align:center;font-size:10px;font-weight:700;color:#fff;background:#f59e0b;border-radius:50%;box-shadow:0 1px 3px #0005;pointer-events:none;z-index:4}#pvtip .t{font-size:9px;font-weight:700;color:#fff;background:#0284c7;border-radius:4px;padding:0 4px;margin-right:5px}#pvtip .t.d{background:#7c3aed}body.pvfix .el:not(.unm){filter:grayscale(.6) opacity(.45)}body.pvfix .el.unm,body .el.unm{cursor:pointer}.el.unm.pick{outline:3px solid #dc2626!important;outline-offset:1px}.el.unm.pick::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(220,38,38,.25);z-index:3;pointer-events:none}.el.unm.pick::after{content:"\u2715";background:#dc2626}#pvp button:disabled{opacity:.5;cursor:default}';document.head.appendChild(tcss);
  let tipUid=null,tipX=0,tipY=0,tipR=-1,tipC=-1;
  function cellPoints(e){const out=[],add=pt=>{if(pt&&pt.name&&!out.some(o=>o.name===pt.name))out.push({name:String(pt.name),type:String(pt.type||'AI')})};
-  try{ptParseRaw(e.p.property).forEach(add);if(Array.isArray(e.p.tcells))e.p.tcells.forEach(r=>(r||[]).forEach(c=>c&&c.pt&&add(c.pt)));if(Array.isArray(e.p.series))e.p.series.forEach(x=>x&&x.pt&&add(x.pt))}catch(x){__dbg(x)}
+  try{ptParseRaw(e.p.property).forEach(add);if(Array.isArray(e.p.tcells))e.p.tcells.forEach(r=>(r||[]).forEach(c=>{c&&c.pt&&add(c.pt);c&&c.rpt&&add(c.rpt)}));if(Array.isArray(e.p.series))e.p.series.forEach(x=>x&&x.pt&&add(x.pt))}catch(x){__dbg(x)}
   return out}
  function unmapped(e){const N=tplSet();if(!N)return[];return cellPoints(e).filter(pt=>!N.has(pt.name.trim().toLowerCase()))}
  var FIX={on:false,sel:new Set()};
@@ -4979,6 +5023,211 @@ pane.addEventListener('drop',ev=>{if(!drag)return;ev.preventDefault();const r=ev
   S.els=[...rest.slice(0,ti),...mv,...rest.slice(ti)];commit()}
  rerender()});
 pane.addEventListener('dragend',()=>{drag=null;clear()});
+})();
+</script>
+<style id="cell-groups-css">
+#pane .grow{display:flex;align-items:center;gap:4px;padding:4px 5px;border:1px solid var(--line);border-radius:8px;margin:2px 0;cursor:pointer;background:var(--surface,var(--bg));font-weight:600;user-select:none}
+#pane .grow:hover{border-color:var(--acc)}
+#pane .grow.sel{background:var(--accbg);border-color:var(--acc)}
+#pane .grow .garrow{width:14px;text-align:center;color:var(--mute);font-size:11px}
+#pane .grow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pane .grow .n small{color:var(--mute);font-weight:400}
+#pane .row.gm{margin-left:16px;border-left:3px solid var(--acc)}
+#pane .row.ghide{display:none}
+#pane .grow.drop-above{box-shadow:0 -3px 0 0 var(--acc)}
+#pane .grow.drop-below{box-shadow:0 3px 0 0 var(--acc)}
+#pane .grow.dropin{outline:2px solid var(--acc);outline-offset:-2px}
+#pane .grow.dragging{opacity:.4}
+#pane .ren{width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:1px 4px;border:1px solid var(--acc);border-radius:4px;background:var(--bg);color:inherit;outline:none}
+</style>
+<script id="cell-groups">
+/* Cell list folders.  Ctrl+G = group, Ctrl+Shift+G = ungroup, double-click / F2 = rename.
+   Model: a cell's folder id is stored in p['editor.group']; folder names live in page.groups (JSON save + undo/redo aware).
+   Invariant: the cells of a folder are always next to each other in S.els (= stacking order), so the list order and the canvas stacking order never disagree. */
+(function(){
+const pane=document.getElementById('pane');
+const G=()=>S.page.groups||[];
+const gid_=e=>{const id=e.p['editor.group'];return id&&G().some(g=>g.id==id)?id:null};
+const members=g=>S.els.filter(e=>e.p['editor.group']==g.id);
+const closed=new Set();let pending=null;
+const newGid=()=>'g'+Date.now().toString(36)+Math.floor(Math.random()*1e4);
+const uniqName=base=>{const names=new Set(G().map(x=>x.name));if(!names.has(base))return base;let k=2;while(names.has(base+' '+k))k++;return base+' '+k};
+function prune(){const used=new Set(S.els.map(e=>e.p['editor.group']).filter(Boolean)),gs=G();if(gs.some(g=>!used.has(g.id)))S.page.groups=gs.filter(g=>used.has(g.id))}
+/* ---- keep every folder contiguous (gathered at the position of its topmost cell) ---- */
+function needNorm(){if(!G().length)return false;const seen=new Set();let prev=null;for(const e of S.els){const g=gid_(e);if(g!==prev){if(g&&seen.has(g))return true;if(g)seen.add(g);prev=g}}return false}
+function normalize(){const last=new Map(),by=new Map();S.els.forEach((e,i)=>{const g=gid_(e);if(g){last.set(g,i);(by.get(g)||by.set(g,[]).get(g)).push(e)}});
+ const out=[];S.els.forEach((e,i)=>{const g=gid_(e);if(!g)out.push(e);else if(last.get(g)===i)by.get(g).forEach(x=>out.push(x))});S.els=out}
+const _rf=refresh;
+refresh=function(){try{if(needNorm()){const before=snapState();normalize();if(hist[hi]===before)hist[hi]=snapState()}}catch(x){__dbg(x)}return _rf.apply(this,arguments)};
+/* ---- group / ungroup ---- */
+function group(){const f=selEls();if(!f.length)return toast('Select the cells first, then press Ctrl+G');
+ const g0=gid_(f[0]);if(g0&&f.every(e=>gid_(e)==g0)){const g=G().find(x=>x.id==g0);if(g&&members(g).length==f.length)return toast('These cells are already one folder (Ctrl+Shift+G to ungroup)')}
+ let n=1;const nm_=new Set(G().map(x=>x.name));while(nm_.has('Folder '+n))n++;
+ const g={id:newGid(),name:'Folder '+n};
+ f.forEach(e=>{e.p['editor.group']=g.id});S.page.groups=[...G(),g];prune();closed.delete(g.id);commit();refresh();toast('Grouped '+f.length+' cell'+(f.length>1?'s':'')+' into "'+g.name+'"')}
+function ungroup(){const f=selEls().filter(e=>gid_(e));if(!f.length)return toast('The selected cells are not in a folder');
+ f.forEach(e=>{delete e.p['editor.group']});prune();commit();refresh();toast('Ungrouped')}
+window.GRP={group,ungroup};
+/* ---- list decoration ---- */
+function decorate(){
+ if(tab!='c'){pending=null;return}
+ prune();
+ const bt=pane.querySelector('.lmtop');
+ if(bt&&!bt.querySelector('[data-gb="new"]')){const b=document.createElement('button');b.className='lmbtn';b.dataset.gb='new';b.title='Group the selected cells into a folder (Ctrl+G)';b.textContent='📁';bt.appendChild(b)}
+ const h=pane.querySelector('.lmhint');if(h)h.textContent='▲ ▼ or drag = reorder · Ctrl+G = group · Ctrl+Shift+G = ungroup · double-click a name = rename';
+ const heads=new Map(),last=new Map();
+ [...pane.querySelectorAll('.row[data-id]')].forEach(r=>{
+  const e=byUid(r.dataset.id);if(!e)return;const gi=gid_(e);if(!gi)return;
+  let hd=heads.get(gi);
+  if(!hd){hd=document.createElement('div');hd.className='grow';hd.dataset.gid=gi;hd.draggable=true;r.parentNode.insertBefore(hd,r);heads.set(gi,hd);last.set(gi,hd)}
+  const after=last.get(gi);if(after.nextSibling!==r)after.parentNode.insertBefore(r,after.nextSibling);
+  last.set(gi,r);r.classList.add('gm');if(closed.has(gi))r.classList.add('ghide')});
+ heads.forEach((hd,id)=>{const g=G().find(x=>x.id==id),mem=members(g),op=!closed.has(id),
+  allSel=mem.length&&mem.every(m=>sel.includes(m.uid)),allLk=mem.every(m=>m.locked),allHid=mem.every(m=>m.p['editor.visible']===false);
+  hd.classList.toggle('sel',!!allSel);
+  hd.innerHTML='<span class="garrow" title="Open / close">'+(op?'▾':'▸')+'</span><span>📁</span><span class="n gname" title="Double-click to rename">'+esc(g.name)+' <small>('+mem.length+')</small></span>'
+   +'<button class="ib" data-gb="vis" title="Show / hide every cell in the folder">'+(allHid?'🚫':'👁')+'</button>'
+   +'<button class="ib" data-gb="lk" title="'+(allLk?'Unlock':'Lock')+' every cell in the folder">'+(allLk?'🔒':'🔓')+'</button>'
+   +'<button class="ib" data-gb="ung" title="Ungroup (Ctrl+Shift+G)">⤴</button>'});
+ if(pending)mountRename()}
+const _rp=renderPane;renderPane=function(){const r=_rp.apply(this,arguments);try{decorate()}catch(x){__dbg(x)}return r};
+/* ---- clicks on the folder header / group button ---- */
+pane.addEventListener('click',ev=>{
+ const t=ev.target;if(!t.closest)return;
+ if(t.closest('[data-gb="new"]')){group();return}
+ const hd=t.closest('.grow');if(!hd||t.closest('.ren'))return;
+ const g=G().find(x=>x.id==hd.dataset.gid);if(!g)return;const mem=members(g),b=t.closest('[data-gb]');
+ if(b){const a=b.dataset.gb;
+  if(a=='ung'){mem.forEach(e=>{delete e.p['editor.group']});prune();commit();return refresh()}
+  if(a=='lk'){const v=!mem.every(m=>m.locked);mem.forEach(m=>{m.locked=v});commit();return refresh()}
+  if(a=='vis'){const hide=!mem.every(m=>m.p['editor.visible']===false);mem.forEach(m=>{m.p['editor.visible']=!hide});commit();return refresh()}}
+ if(t.closest('.garrow')){closed.has(g.id)?closed.delete(g.id):closed.add(g.id);return renderPane()}
+ const ids=mem.map(m=>m.uid);
+ if(ev.ctrlKey||ev.shiftKey){const all=ids.every(u=>sel.includes(u));sel=all?sel.filter(u=>!ids.includes(u)):[...new Set([...sel,...ids])]}else sel=ids;
+ refresh()});
+/* ---- rename ---- */
+function startRename(id){
+ if(pending&&pane.querySelector('.ren'))return;pending=null;
+ let cur;
+ if(id.startsWith('g:')){const g=G().find(x=>x.id==id.slice(2));cur=g&&g.name}else{const e=byUid(id);cur=e&&e.p.id}
+ if(cur==null)return;
+ pending={id,cur,val:cur,first:true};mountRename()}
+function mountRename(){
+ if(!pending||pane.querySelector('.ren'))return;
+ const id=pending.id,isG=id.startsWith('g:');let box;
+ if(isG){const hd=pane.querySelector('.grow[data-gid="'+id.slice(2)+'"]');if(hd)hd.draggable=false;box=hd&&hd.querySelector('.gname')}
+ else{const r=pane.querySelector('.row[data-id="'+id+'"]');if(r)r.draggable=false;box=r&&r.querySelector('.n')}
+ if(!box){pending=null;return}
+ const inp=document.createElement('input');inp.type='text';inp.className='ren';inp.value=pending.val;box.textContent='';box.appendChild(inp);
+ ['mousedown','click','dblclick','dragstart'].forEach(t=>inp.addEventListener(t,e=>e.stopPropagation()));
+ inp.addEventListener('input',()=>{if(pending)pending.val=inp.value});
+ const fin=ok=>{if(!pending)return;const{cur}=pending,v=inp.value.trim();pending=null;
+  if(ok&&v&&v!==cur){
+   if(isG){const g=G().find(x=>x.id==id.slice(2));if(g){g.name=v;commit();refresh();return}}
+   else{const e=byUid(id);if(S.els.some(o=>o!==e&&o.p.id===v)){toast('That name is already used by another cell');renderPane();return}
+    if(e){e.p.id=v;commit();refresh();return}}}
+  renderPane()};
+ inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter'){e.preventDefault();fin(true)}else if(e.key=='Escape'){e.preventDefault();fin(false)}});
+ inp.addEventListener('blur',()=>setTimeout(()=>{if(pending&&inp.isConnected&&document.activeElement!==inp)fin(true)},0));
+ inp.focus();if(pending.first){inp.select();pending.first=false}else inp.setSelectionRange(inp.value.length,inp.value.length)}
+const idOf=el=>{const r=el&&el.closest&&el.closest('[data-id],[data-gid]');return r?(r.dataset.id||'g:'+r.dataset.gid):null};
+let lc={id:null,t:0};
+pane.addEventListener('click',ev=>{
+ const nm=ev.target.closest&&ev.target.closest('.n,.gname');
+ if(!nm||ev.ctrlKey||ev.shiftKey||ev.target.closest('.ren')||tab!='c'){lc.id=null;return}
+ const id=idOf(nm),now=Date.now();
+ if(id&&lc.id===id&&now-lc.t<450){lc.id=null;setTimeout(()=>startRename(id),0)}else{lc.id=id;lc.t=now}},true);
+const nameAt=(x,y,t)=>{let el=t;if(!el||!el.isConnected)el=document.elementFromPoint(x,y);const nm=el&&el.closest&&el.closest('#pane .n,#pane .gname');return nm&&!nm.closest('.ren')?idOf(nm):null};
+addEventListener('click',ev=>{if(tab!='c'||ev.detail<2||ev.ctrlKey||ev.shiftKey||ev.altKey)return;const id=nameAt(ev.clientX,ev.clientY,ev.target);if(id)setTimeout(()=>startRename(id),0)},true);
+addEventListener('dblclick',ev=>{if(tab!='c')return;const id=nameAt(ev.clientX,ev.clientY,ev.target);if(id)setTimeout(()=>startRename(id),0)},true);
+addEventListener('keydown',ev=>{if(ev.key!='F2'||tab!='c'||preview)return;const t=ev.target;if(t&&t.matches&&t.matches('input,textarea,select'))return;if(sel.length!=1)return;ev.preventDefault();startRename(sel[0])});
+/* ---- ▲ ▼ : folders move as one block, cells inside a folder move inside it ---- */
+function moveSel(dir){/* dir>0 = up the list (higher in the stacking order) */
+ const ids=new Set(sel);if(!S.els.some(e=>ids.has(e.uid)))return toast('Select a cell in the list first');
+ if(needNorm())normalize();
+ const U=[];S.els.forEach(e=>{const g=gid_(e),l=U[U.length-1];if(g&&l&&l.g==g)l.cells.push(e);else U.push({g,cells:[e]})});
+ const full=u=>u.cells.every(c=>ids.has(c.uid)),some=u=>u.cells.some(c=>ids.has(c.uid));
+ let moved=false;
+ const todo=U.filter(full);if(dir>0)todo.reverse();
+ todo.forEach(u=>{const i=U.indexOf(u),j=i+(dir>0?1:-1);if(j>=0&&j<U.length&&!some(U[j])){U[i]=U[j];U[j]=u;moved=true}});
+ U.filter(u=>u.g&&some(u)&&!full(u)).forEach(u=>{const C=u.cells,ord=C.map((c,k)=>k).filter(k=>ids.has(C[k].uid));if(dir>0)ord.reverse();
+  ord.forEach(k=>{const j=k+(dir>0?1:-1);if(j>=0&&j<C.length&&!ids.has(C[j].uid)){[C[k],C[j]]=[C[j],C[k]];moved=true}})});
+ if(moved){S.els=U.flatMap(u=>u.cells);commit();const st=pane.scrollTop;refresh();pane.scrollTop=st}}
+pane.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-lm]');if(!b)return;ev.stopImmediatePropagation();ev.preventDefault();moveSel(b.dataset.lm=='up'?1:-1)},true);
+/* ---- drag & drop in the list ---- */
+let gd=false,hdrag=false;
+const marks=()=>pane.querySelectorAll('.drop-above,.drop-below,.dropin,.dragging');
+const clearMarks=()=>marks().forEach(x=>x.classList.remove('drop-above','drop-below','dropin','dragging'));
+pane.addEventListener('dragstart',ev=>{
+ const hd=ev.target.closest&&ev.target.closest('.grow');
+ if(hd){const g=G().find(x=>x.id==hd.dataset.gid);if(!g){gd=false;return}sel=members(g).map(m=>m.uid);gd=true;hdrag=true;try{ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain','folder')}catch(x){__dbg(x)}hd.classList.add('dragging');return}
+ gd=!!(ev.target.closest&&ev.target.closest('.row[data-id]'));hdrag=false},true);
+pane.addEventListener('dragend',()=>{gd=false;hdrag=false;clearMarks()},true);
+pane.addEventListener('dragover',ev=>{if(!gd)return;
+ const hd=ev.target.closest&&ev.target.closest('.grow');
+ if(hdrag){ev.preventDefault();ev.dataTransfer.dropEffect='move';pane.querySelectorAll('.drop-above,.drop-below').forEach(x=>x.classList.remove('drop-above','drop-below'));
+  const t=ev.target.closest&&ev.target.closest('.row[data-id],.grow');if(!t)return;const own=t.dataset.id?sel.includes(t.dataset.id):(G().find(x=>x.id==t.dataset.gid)&&members(G().find(x=>x.id==t.dataset.gid)).every(m=>sel.includes(m.uid)));if(own)return;
+  const b=t.getBoundingClientRect();t.classList.add(ev.clientY<b.top+b.height/2?'drop-above':'drop-below');return}
+ pane.querySelectorAll('.dropin').forEach(x=>x.classList.remove('dropin'));
+ if(hd){ev.preventDefault();ev.dataTransfer.dropEffect='move';hd.classList.add('dropin')}},true);
+pane.addEventListener('drop',ev=>{if(!gd)return;
+ gd=false;const wasH=hdrag;hdrag=false;ev.preventDefault();ev.stopImmediatePropagation();clearMarks();
+ const t=ev.target.closest&&ev.target.closest('.row[data-id],.grow');if(!t){renderPane();return}
+ const moveSet=new Set(sel.filter(u=>byUid(u))),moved=S.els.filter(e=>moveSet.has(e.uid));if(!moved.length)return;
+ if(t.dataset.id&&moveSet.has(t.dataset.id)){renderPane();return}
+ const whole=new Set(G().filter(g=>{const m=members(g);return m.length&&m.every(c=>moveSet.has(c.uid))}).map(g=>g.id));
+ const loose=moved.filter(e=>!whole.has(e.p['editor.group'])),block=!loose.length;
+ const b=t.getBoundingClientRect(),above=ev.clientY<b.top+b.height/2;
+ let anchor,ab=above;
+ if(t.classList.contains('grow')){
+  const g=G().find(x=>x.id==t.dataset.gid);const mem=g?members(g):[];if(!mem.length)return;
+  if(whole.has(g.id)){renderPane();return}
+  if(block){anchor=above?mem[mem.length-1]:mem[0]}
+  else{loose.forEach(e=>{e.p['editor.group']=g.id});anchor=mem[mem.length-1];ab=true}}
+ else{
+  const c=byUid(t.dataset.id);if(!c)return;const cg=gid_(c),g=cg&&G().find(x=>x.id==cg),mem=g?members(g):[];
+  if(block){anchor=mem.length?(above?mem[mem.length-1]:mem[0]):c}
+  else{loose.forEach(e=>{if(cg)e.p['editor.group']=cg;else delete e.p['editor.group']});anchor=c}}
+ const rest=S.els.filter(e=>!moveSet.has(e.uid)),ai=rest.indexOf(anchor);if(ai<0){renderPane();return}
+ const at=ab?ai+1:ai;S.els=[...rest.slice(0,at),...moved,...rest.slice(at)];
+ prune();commit();const st=pane.scrollTop;refresh();pane.scrollTop=st},true);
+/* ---- copy / duplicate / paste of a whole folder -> pasted cells get a NEW folder; a partial selection pastes into the same folder ---- */
+const _paste=act.paste;
+act.paste=function(){
+ let saved=null;const arr=S.els;
+ try{if(clip&&clip.length){
+  const clipIds=new Set(clip.map(c=>c.uid)),map={};
+  [...new Set(clip.map(c=>c.p['editor.group']).filter(Boolean))].forEach(gid=>{
+   const g=G().find(x=>x.id==gid);if(!g)return;
+   const orig=S.els.filter(e=>e.p['editor.group']==gid);
+   if(!orig.length)return;
+   const inClip=orig.filter(e=>clipIds.has(e.uid)).length;
+   if(inClip&&inClip<orig.length)return;
+   const ng={id:newGid(),name:uniqName(g.name+' copy')};
+   S.page.groups=[...G(),ng];map[gid]=ng.id});
+  if(Object.keys(map).length){saved=clip.map(c=>c.p['editor.group']);clip.forEach(c=>{const m=map[c.p['editor.group']];if(m)c.p['editor.group']=m})}
+  /* a pasted cell that joins a folder is placed right above that folder's top cell instead of on top of everything */
+  arr.push=function(...a){a.forEach(e=>{const g=e.p&&e.p['editor.group'];let idx=-1;if(g)for(let i=arr.length-1;i>=0;i--)if(arr[i].p['editor.group']==g){idx=i;break}
+   if(idx<0)Array.prototype.push.call(arr,e);else arr.splice(idx+1,0,e)});return arr.length}}}catch(x){__dbg(x)}
+ try{return _paste.apply(this,arguments)}
+ finally{delete arr.push;if(saved)clip.forEach((c,i)=>{if(saved[i]===undefined)delete c.p['editor.group'];else c.p['editor.group']=saved[i]})}};
+/* ---- .rtpage: folders are kept in an extra file inside the zip (layout.xml has no place for them) ---- */
+const FF='synoptix_folders.json';
+const _brt2=buildRtpage;buildRtpage=async function(){
+ try{if(needNorm())normalize();prune();const gs=G(),map={};
+  if(gs.length){S.els.forEach(e=>{const g=e.p['editor.group'];if(g&&e.p.id)map[e.p.id]=g});
+   ZX.extra[FF]=new TextEncoder().encode(JSON.stringify({version:1,groups:gs,cells:map}))}
+  else delete ZX.extra[FF]}catch(x){__dbg(x)}
+ return _brt2.apply(this,arguments)};
+const _fl2=finishLoad;finishLoad=function(){
+ try{const b=ZX.extra&&ZX.extra[FF];
+  if(b){const o=JSON.parse(new TextDecoder().decode(b));
+   if(o&&Array.isArray(o.groups)&&o.cells){const ids=new Set(o.groups.map(g=>g.id));
+    S.els.forEach(e=>{const g=o.cells[e.p.id];if(g&&ids.has(g))e.p['editor.group']=g});
+    S.page.groups=o.groups;prune()}}
+  if(needNorm())normalize()}catch(x){__dbg(x)}
+ return _fl2.apply(this,arguments)};
+window.finishLoad=finishLoad;
 })();
 </script>
 <style id="panel-resizers-css">
@@ -5826,19 +6075,29 @@ async function dlgVersions(){let rows=[];try{rows=(await VDB.all()).sort((a,b)=>
 setInterval(()=>{try{if(!S.els.length||!(G.__isDirty&&G.__isDirty()))return;const now=Date.now(),m=Math.round((now-lastSave)/60000);if(m>=10&&now-lastRemind>=10*60000){lastRemind=now;toast('⏰ Backup reminder: '+m+' min of unsaved changes — press Ctrl+S')}}catch(_e){}},60000);
 
 /* ---- extras stored beside layout.xml inside the .rtpage (notes + guides) ---- */
-function collectExtras(){const notes={};S.els.forEach(e=>{if(e.note&&e.p.id)notes[e.p.id]=e.note});const g=S.page.guides,has=g&&((g.v||[]).length+(g.h||[]).length);
- return Object.keys(notes).length||has?{v:1,notes,guides:has?{v:g.v||[],h:g.h||[]}:null}:null}
+function collectExtras(){const notes={},tables=[];S.els.forEach(e=>{if(e.note&&e.p.id)notes[e.p.id]=e.note;
+  /* v1.76: the full Table definition is kept so Open can rebuild ONE table from its exported Color Rectangle + Text Label cells */
+  if(e.type==='table'&&e.p&&e.p.id){try{tables.push({id:String(e.p.id),x:e.x,y:e.y,w:e.w,h:e.h,rot:e.rot||0,locked:!!e.locked,note:e.note||'',p:JSON.parse(JSON.stringify(e.p))})}catch(x){}}});
+ const g=S.page.guides,has=g&&((g.v||[]).length+(g.h||[]).length);
+ return Object.keys(notes).length||has||tables.length?{v:1,notes,tables,guides:has?{v:g.v||[],h:g.h||[]}:null}:null}
 const _brt=buildRtpage;
 buildRtpage=async function(){const blob=await _brt.apply(this,arguments);let out=blob;
  try{const ex=collectExtras();if(ex){const z=await JSZip.loadAsync(blob);z.file('synoptix-extras.json',JSON.stringify(ex));out=await z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:blob.type||'application/octet-stream'})}}catch(err){dbg(err);out=blob}
  if(VC.on&&!VC.blob)VC.blob=out;return out};
 const _lrt=loadRtpage;
-loadRtpage=async function(buf){const r=await _lrt.apply(this,arguments);
+loadRtpage=async function(buf){window.__inRtpage=true;let r;try{r=await _lrt.apply(this,arguments)}finally{window.__inRtpage=false}
  try{const z=await JSZip.loadAsync(buf),f=z.file('synoptix-extras.json');lastSave=Date.now();lastRemind=0;
-  if(f){const ex=JSON.parse(await f.async('string'));let n=0;const by=new Map(S.els.map(e=>[e.p.id,e]));
+  if(f){const ex=JSON.parse(await f.async('string'));let n=0;
+   (ex.tables||[]).forEach(t=>{try{const rx=new RegExp('^'+String(t.id).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'_r\\d+c\\d+_(rect|lbl)$');
+    const idx=[];S.els.forEach((e,i)=>{if(e&&e.p&&rx.test(String(e.p.id||'')))idx.push(i)});if(!idx.length)return;
+    const te={uid:'u'+uidn++,type:'table',x:t.x,y:t.y,w:t.w,h:t.h,rot:t.rot||0,locked:!!t.locked,p:t.p};if(t.note)te.note=t.note;
+    const drop=new Set(idx),out=[];S.els.forEach((e,i)=>{if(i===idx[0])out.push(te);else if(!drop.has(i))out.push(e)});S.els=out}catch(x){dbg(x)}});
+   const by=new Map(S.els.map(e=>[e.p.id,e]));
    Object.entries(ex.notes||{}).forEach(([id,t])=>{const e=by.get(id);if(e&&typeof t=='string'){e.note=t;n++}});
    if(ex.guides&&((ex.guides.v||[]).length+(ex.guides.h||[]).length))S.page.guides={v:ex.guides.v||[],h:ex.guides.h||[]};
-   hist=[];hi=-1;commit();refresh();if(G.__markClean)G.__markClean()}}catch(err){dbg(err)}
+   }
+  const _n=S.els.length;if(window.tblCollapse)S.els=window.tblCollapse(S.els);
+  if(f||S.els.length!==_n){hist=[];hi=-1;commit();refresh();if(G.__markClean)G.__markClean()}}catch(err){dbg(err)}
  return r};
 
 /* ------------------------------------------------------------------ */
@@ -5934,6 +6193,362 @@ body.measuring #page,body.measuring #page *{cursor:crosshair!important}
 try{rulDraw();refresh()}catch(e){dbg(e)}
 })();
 
+</script>
+<script>
+/* ===== v1.64: Table cells built from Color Rectangle + Text Label ===== */
+(function(){
+ 'use strict';
+ const fsh=(s,ch,w)=>String(s||'').includes(ch)||String(s||'').toLowerCase().includes(w);
+ const ptv=pt=>pt&&pt.name?ptStr([{name:pt.name,type:pt.type||'AI'}]):'';
+ /* effective look of one table cell (same rules as tableHTML) */
+ function eff(p,cell,r){const hd=p.header_row&&r==0;
+  const bg=cell.bg||(hd?p.header_back:(p.zebra&&r%2==(p.header_row?0:1)?p.zebra_color:''))||p.back_color||'#ffffff';
+  const col=cell.c||(hd?p.header_fontcolor:'')||p.fontcolor||'#111827';
+  const b=!!(cell.b||(hd&&p.header_bold)||fsh(p.fontstyle,'B','bold')),i=!!(cell.i||fsh(p.fontstyle,'I','italic')),u=!!(cell.u||fsh(p.fontstyle,'U','underline'));
+  const zb=!hd&&p.zebra&&r%2==(p.header_row?0:1),hs=hd?String(p.header_fontstyle||''):'';
+  return{bg,col,hd:!!hd,plain:!hd&&!cell.bg&&!zb,fs:+cell.fs||(hd&&+p.header_fontsize)||+p.fontsize||13,al:cell.al||(hd&&p.header_textalign)||p.textalign||'Left',style:((b||hs.includes('B'))?'B':'')+((i||hs.includes('I'))?'I':'')+((u||hs.includes('U'))?'U':'')}}
+ /* table -> native Color Rectangle + Text Label cells (one pair per table cell, merged cells = one pair) */
+ window.tblExpand=function(els){const out=[];
+  els.forEach(e=>{if(e.type!=='table'){out.push(e);return}
+   tblFix(e.p);const p=e.p,T=p.tcells,X=[0],Y=[0];
+   p.tcols.forEach(w=>X.push(X[X.length-1]+w));p.trows.forEach(h=>Y.push(Y[Y.length-1]+h));
+   const bt=p.show_grid===false?0:(+p.border_thickness||0),bc=p.border_color||'#94a3b8',pad=+p.cell_padding||0,base=String(p.id||'table');
+   T.forEach((row,r)=>row.forEach((cell,c)=>{if(!cell||cell.hid)return;
+    const rs=cell.rs||1,cs=cell.cs||1,x=Math.round(e.x+X[c]),y=Math.round(e.y+Y[r]),
+     w=X[Math.min(c+cs,X.length-1)]-X[c],h=Y[Math.min(r+rs,Y.length-1)]-Y[r],f=eff(p,cell,r),tag=base+'_r'+(r+1)+'c'+(c+1);
+    const rp=Object.assign(defaults('multistaterectangle'),{id:tag+'_rect',color1:f.bg,color2:(f.plain&&p.rect_color2&&/gradient/i.test(p.colorstyle||''))?p.rect_color2:'',colorstyle:(f.plain&&p.rect_color2&&/gradient/i.test(p.colorstyle||''))?p.colorstyle:'solid',angle:+p.rect_angle||0,border_color:bc,border_thickness:bt,corner_radius:+p.rect_corner_radius||0,opacity:(p.rect_opacity===undefined||p.rect_opacity==='')?100:+p.rect_opacity});
+    if(cell.rpt&&cell.rpt.name){rp.property=ptv(cell.rpt);rp.digitaltransform=(cell.rst||[]).filter(s=>s&&String(s.state)!==''&&s.color).map(s=>({state:String(s.state),color1:s.color}))}
+    out.push({uid:'tx_'+e.uid+'_'+r+'_'+c+'_r',type:'multistaterectangle',x,y,w:w+bt,h:h+bt,rot:0,locked:false,p:rp});
+    const txt=cell.pt&&cell.pt.name?'':String(evalCell(e,r,c)??'');
+    if(txt===''&&!(cell.pt&&cell.pt.name))return;
+    const lp=Object.assign(defaults('textlabel'),{id:tag+'_lbl',text:txt,fontfamily:(f.hd&&p.header_fontfamily)||p.fontfamily||'Segoe UI',fontsize:f.fs,fontcolor:f.col,textalign:f.al,margin:(f.hd&&p.header_margin!==undefined&&p.header_margin!=='')?+p.header_margin:pad,has_border:!!(f.hd&&p.header_frame)});
+    if(f.style)lp.fontstyle=f.style;
+    if(cell.pt&&cell.pt.name){lp.property=ptv(cell.pt);lp.is_label=false}else lp.is_label=true;
+    out.push({uid:'tx_'+e.uid+'_'+r+'_'+c+'_t',type:'textlabel',x,y,w,h,rot:0,locked:false,p:lp})}))});
+  return out};
+ const wrapX=fn=>function(){const o=S.els;if(!o.some(x=>x.type==='table'))return fn.apply(this,arguments);S.els=window.tblExpand(o);try{return fn.apply(this,arguments)}finally{S.els=o}};
+ buildLayout=wrapX(buildLayout);
+ window.jsonPayload=wrapX(window.jsonPayload);
+
+ /* ---- v1.77: Open - loose Color Rectangle + Text Label cells named <Table>_rRcC_rect / _lbl (files saved without the table definition, native JSON, IBMS) are grouped back into ONE Table ---- */
+ window.cellsToTables=function(){
+  const RE=/^(.*)_r(\d+)c(\d+)_(rect|lbl)$/,groups=new Map();
+  S.els.forEach(e=>{if(!e||!e.p||e.type==='table')return;const m=RE.exec(String(e.p.id||''));if(!m)return;
+   if(!((m[4]==='rect'&&e.type==='multistaterectangle')||(m[4]==='lbl'&&e.type==='textlabel')))return;
+   if(!groups.has(m[1]))groups.set(m[1],{rects:[],lbl:new Map(),all:[]});const g=groups.get(m[1]);g.all.push(e);
+   if(m[4]==='rect')g.rects.push({e,r:+m[2],c:+m[3]});else g.lbl.set(m[2]+'_'+m[3],e)});
+  let made=0;
+  groups.forEach((g,prefix)=>{if(g.rects.length<1)return;
+   const bt=Math.max(0,+g.rects[0].e.p.border_thickness||0);
+   const cl=v=>{v.sort((a,b)=>a-b);const o=[];v.forEach(x=>{if(!o.length||x-o[o.length-1]>6)o.push(x)});return o};
+   const xs=cl(g.rects.flatMap(q=>[q.e.x,q.e.x+q.e.w-bt])),ys=cl(g.rects.flatMap(q=>[q.e.y,q.e.y+q.e.h-bt]));
+   if(xs.length<2||ys.length<2)return;
+   const idx=(a,v)=>{let b=0,d=1e9;a.forEach((x,i)=>{const t=Math.abs(x-v);if(t<d){d=t;b=i}});return b};
+   const cols=xs.slice(1).map((x,i)=>x-xs[i]),rows=ys.slice(1).map((y,i)=>y-ys[i]),R=rows.length,C=cols.length;
+   const p=defaults('table');tblInit(p,R,C);p.id=prefix;p.tcols=cols;p.trows=rows;
+   p.tcells=Array.from({length:R},()=>Array.from({length:C},()=>({v:'',hid:true})));
+   p.header_row=false;p.zebra=false;p.border_thickness=bt;p.show_grid=bt>0;p.border_color=g.rects[0].e.p.border_color||p.border_color;
+   p.rect_corner_radius=+g.rects[0].e.p.corner_radius||0;
+   const L0=[...g.lbl.values()][0];if(L0){p.fontfamily=L0.p.fontfamily||p.fontfamily;p.cell_padding=+L0.p.margin||0}
+   g.rects.forEach(q=>{const e=q.e,c0=idx(xs,e.x),c1=Math.max(c0+1,idx(xs,e.x+e.w-bt)),r0=idx(ys,e.y),r1=Math.max(r0+1,idx(ys,e.y+e.h-bt));
+    const cell={v:''};if(e.p.color1)cell.bg=e.p.color1;if(r1-r0>1)cell.rs=r1-r0;if(c1-c0>1)cell.cs=c1-c0;
+    const lb=g.lbl.get(q.r+'_'+q.c);
+    if(lb){const lp=lb.p;if(lp.fontcolor)cell.c=lp.fontcolor;if(+lp.fontsize)cell.fs=+lp.fontsize;if(lp.textalign)cell.al=lp.textalign;
+     const fs=String(lp.fontstyle||'');if(/B/.test(fs))cell.b=true;if(/I/.test(fs))cell.i=true;if(/U/.test(fs))cell.u=true;
+     if(lp.property&&ptParseRaw(lp.property).length)cell.pt=ptParseRaw(lp.property)[0];else cell.v=String(lp.text==null?'':lp.text)}
+    const rp=ptParseRaw(e.p.property)[0];if(rp){cell.rpt=rp;const dt=Array.isArray(e.p.digitaltransform)?e.p.digitaltransform:(e.p.digitaltransform&&Array.isArray(e.p.digitaltransform.values)?e.p.digitaltransform.values.map(v=>{const o={state:v.value};(v.properties||[]).forEach(q2=>{o[q2.name]=q2.value});return o}):[]);
+     cell.rst=dt.filter(x=>x&&x.state!==undefined&&x.state!==''&&x.color1).map(x=>({state:String(x.state),color:x.color1}))}
+    for(let r=r0;r<r1&&r<R;r++)for(let c=c0;c<c1&&c<C;c++)if(r!==r0||c!==c0)p.tcells[r][c]={v:'',hid:true};
+    p.tcells[r0][c0]=cell});
+   const te={uid:'u'+uidn++,type:'table',x:xs[0],y:ys[0],w:cols.reduce((a,b)=>a+b,0),h:rows.reduce((a,b)=>a+b,0),rot:0,locked:false,p};
+   const drop=new Set(g.all);let placed=false,out=[];S.els.forEach(e=>{if(drop.has(e)){if(!placed){out.push(te);placed=true}}else out.push(e)});S.els=out;made++});
+  return made};
+ {const _lr=loadRtpage;loadRtpage=async function(){const r=await _lr.apply(this,arguments);try{if(window.cellsToTables()){hist=[];hi=-1;commit();refresh();if(window.__markClean)window.__markClean()}}catch(x){dbg(x)}return r}}
+ {const _lj=window.loadJSON;window.loadJSON=function(){const r=_lj.apply(this,arguments);const fin=()=>{try{if(window.cellsToTables()){hist=[];hi=-1;commit();refresh()}}catch(x){dbg(x)}};if(r&&typeof r.then==='function')return r.then(v=>{fin();return v});fin();return r}}
+
+ /* ---- v1.77: Open - rebuild a Table from its exported grid of Color Rectangle + Text Label cells (files that carry no saved table definition) ---- */
+ window.tblCollapse=function(els){
+  if(!Array.isArray(els))return els;
+  const RX=/^(.+)_r(\d+)c(\d+)_(rect|lbl)$/,grp=new Map();
+  els.forEach(e=>{if(!(e&&e.p&&(e.type==='multistaterectangle'||e.type==='textlabel')))return;const m=RX.exec(String(e.p.id||''));if(!m)return;
+   if((e.type==='multistaterectangle')!==(m[4]==='rect'))return;
+   let g=grp.get(m[1]);if(!g){g={rect:new Map(),lbl:new Map(),all:[]};grp.set(m[1],g)}
+   g[m[4]].set((+m[2]-1)+','+(+m[3]-1),e);g.all.push(e)});
+  const drop=new Set(),ins=new Map();
+  grp.forEach((g,base)=>{
+   if(!g.rect.size)return;
+   const cells=[...g.rect.entries()].map(([k,e])=>{const[r,c]=k.split(',').map(Number);return{r,c,e}});
+   if(cells.some(o=>String(o.e.p.property||'').trim()||(Array.isArray(o.e.p.digitaltransform)&&o.e.p.digitaltransform.length)||(o.e.p.digitaltransform&&typeof o.e.p.digitaltransform==='object'&&!Array.isArray(o.e.p.digitaltransform))))return;
+   if([...g.lbl.values()].some(l=>String(l.p.property||'').trim()))return;
+   const R=Math.max(...cells.map(o=>o.r))+1,C=Math.max(...cells.map(o=>o.c))+1;if(R*C>4000)return;
+   const bt=+cells[0].e.p.border_thickness||0,colX=[],rowY=[];
+   for(let c=0;c<C;c++){const xs=cells.filter(o=>o.c===c).map(o=>o.e.x);colX[c]=xs.length?Math.min(...xs):(c?colX[c-1]+90:0)}
+   for(let r=0;r<R;r++){const ys=cells.filter(o=>o.r===r).map(o=>o.e.y);rowY[r]=ys.length?Math.min(...ys):(r?rowY[r-1]+28:0)}
+   const x0=Math.min(...colX),y0=Math.min(...rowY);
+   const cellW=o=>Math.max(1,o.e.w-bt),cellH=o=>Math.max(1,o.e.h-bt);
+   const spanC=o=>{let n=0;for(let k=o.c;k<C;k++){if(colX[k]<o.e.x+cellW(o)-0.5)n++;else break}return Math.max(1,n)};
+   const spanR=o=>{let n=0;for(let k=o.r;k<R;k++){if(rowY[k]<o.e.y+cellH(o)-0.5)n++;else break}return Math.max(1,n)};
+   const tcols=[],trows=[];
+   for(let c=0;c<C;c++){const o=cells.find(q=>q.c===c&&spanC(q)===1);tcols[c]=c<C-1?Math.max(10,Math.round(colX[c+1]-colX[c])):Math.max(10,Math.round(o?cellW(o):(cells.find(q=>q.c===c)?cellW(cells.find(q=>q.c===c)):90)))}
+   for(let r=0;r<R;r++){const o=cells.find(q=>q.r===r&&spanR(q)===1);trows[r]=r<R-1?Math.max(10,Math.round(rowY[r+1]-rowY[r])):Math.max(10,Math.round(o?cellH(o):28))}
+   const tc=Array.from({length:R},()=>Array.from({length:C},()=>({v:''})));
+   cells.forEach(o=>{const cell=tc[o.r][o.c],rp=o.e.p,l=g.lbl.get(o.r+','+o.c),cs=spanC(o),rs=spanR(o);
+    if(cs>1)cell.cs=cs;if(rs>1)cell.rs=rs;
+    for(let a=0;a<rs;a++)for(let b=0;b<cs;b++)if(a||b){const t=tc[o.r+a]&&tc[o.r+a][o.c+b];if(t)t.hid=true}
+    cell.bg=rp.color1||'#ffffff';
+    if(l){const lp=l.p;cell.v=String(lp.text==null?'':lp.text);if(lp.fontcolor)cell.c=lp.fontcolor;if(lp.fontsize)cell.fs=+lp.fontsize;if(lp.textalign)cell.al=lp.textalign;
+     const st=String(lp.fontstyle||'');if(/B/.test(st)||/bold/i.test(st))cell.b=true;if(/I/.test(st)||/italic/i.test(st))cell.i=true;if(/U/.test(st)||/underline/i.test(st))cell.u=true}});
+   const r0=cells[0].e.p,l0=[...g.lbl.values()][0],tp=Object.assign(defaults('table'),{id:base,header_row:false,zebra:false,back_color:'#ffffff',
+    border_color:r0.border_color||'#94a3b8',border_thickness:bt,show_grid:bt>0,cell_padding:l0&&l0.p.margin!==undefined&&l0.p.margin!==''?+l0.p.margin:6,
+    rect_corner_radius:+r0.corner_radius||0,rect_opacity:(r0.opacity===undefined||r0.opacity==='')?100:+r0.opacity});
+   if(l0){if(l0.p.fontfamily)tp.fontfamily=l0.p.fontfamily;if(l0.p.fontsize)tp.fontsize=+l0.p.fontsize;if(l0.p.fontcolor)tp.fontcolor=l0.p.fontcolor}
+   tp.tcols=tcols;tp.trows=trows;tp.tcells=tc;
+   const te={uid:'u'+uidn++,type:'table',x:Math.round(x0),y:Math.round(y0),w:tcols.reduce((a,b)=>a+b,0),h:trows.reduce((a,b)=>a+b,0),rot:0,locked:false,p:tp};
+   g.all.forEach(e=>drop.add(e));ins.set(g.all.reduce((m,e)=>Math.min(m,els.indexOf(e)),1e9),te)});
+  if(!drop.size)return els;
+  const out=[];els.forEach((e,i)=>{if(ins.has(i))out.push(ins.get(i));if(!drop.has(e))out.push(e)});
+  return out};
+ {const _fl2=finishLoad;finishLoad=function(){try{if(!window.__inRtpage)S.els=window.tblCollapse(S.els)}catch(x){}return _fl2.apply(this,arguments)};window.finishLoad=finishLoad}
+
+ /* ---- v1.69: Box Shadow -> real Color Rectangle behind the cell (IBMS web ignores shadow_* properties) ---- */
+ const SH_TYPES={multistaterectangle:1,multistateellipse:1,multistatetriangle:1};
+ window.shadowExpand=function(els){const out=[];
+  els.forEach(e=>{
+   if(!(e&&e.p&&SH_TYPES[e.type]&&isOn(e.p.shadow_enabled))){out.push(e);return}
+   const p=e.p,rad=(+e.rot||0)*Math.PI/180,dx0=+p.shadow_x||0,dy0=+p.shadow_y||0,
+    dx=dx0*Math.cos(rad)-dy0*Math.sin(rad),dy=dx0*Math.sin(rad)+dy0*Math.cos(rad),
+    blur=Math.max(0,+p.shadow_blur||0),
+    op=(p.opacity===undefined||p.opacity==='')?100:+p.opacity,col=p.shadow_color||'#000000',base=String(p.id||'cell'),
+    cr=(+p.corner_radius||0);
+   const mk=(suffix,grow,opac)=>{
+    const sp=Object.assign(defaults(e.type),{id:base+suffix,color1:col,color2:'',colorstyle:'solid',angle:0,opacity:Math.max(1,Math.round(opac)),
+     border_thickness:0,border_color:col,corner_radius:e.type==='multistaterectangle'?cr:0,shadow_enabled:false,digitaltransform:[]});
+    sp.property='';
+    const gw=Math.max(1,Math.round(e.w+2*grow)),gh=Math.max(1,Math.round(e.h+2*grow));
+    return{uid:'sh_'+e.uid+suffix,type:e.type,x:Math.round(e.x+dx+(e.w-gw)/2),y:Math.round(e.y+dy+(e.h-gh)/2),w:gw,h:gh,rot:e.rot||0,locked:false,p:sp}};
+   /* soft edge: n stacked layers from +blur/2 (outer, faint) to -blur/2 (inner, solid); layer i has alpha 1/(n-i) so coverage rises evenly = no visible bands */
+   const n=blur>0?Math.min(8,Math.max(4,Math.round(blur/1.5))):1;
+   for(let i=0;i<n;i++){const g=n>1?blur/2-i*blur/(n-1):0;out.push(mk(i==n-1?'_shadow':'_shadow_h'+(n-1-i),g,op/(n-i)))}
+   out.push(Object.assign({},e,{p:Object.assign({},e.p,{shadow_enabled:false})}));
+  });
+  return out};
+ const wrapSh=fn=>function(){const o=S.els;if(!o.some(x=>x&&x.p&&SH_TYPES[x.type]&&isOn(x.p.shadow_enabled)))return fn.apply(this,arguments);S.els=window.shadowExpand(o);try{return fn.apply(this,arguments)}finally{S.els=o}};
+ buildLayout=wrapSh(buildLayout);
+ window.jsonPayload=wrapSh(window.jsonPayload);
+
+ /* ---- v1.74: on Open, the exported shadow layers are merged back into the shape (Box Shadow property restored) ---- */
+ window.shadowCollapse=function(els){
+  if(!Array.isArray(els))return els;
+  const RX=/^(.+)_shadow(?:_h\d+)?$/,idOf=e=>e&&e.p&&e.p.id!=null?String(e.p.id):'',byId=new Map(),lay=new Map(),drop=new Set();
+  els.forEach(e=>{if(e&&e.p&&SH_TYPES[e.type]&&idOf(e)&&!RX.test(idOf(e)))byId.set(idOf(e),e)});
+  els.forEach(e=>{if(!(e&&e.p&&SH_TYPES[e.type]))return;const m=RX.exec(idOf(e));if(!m)return;const par=byId.get(m[1]);if(!par||par.type!==e.type)return;
+   drop.add(e);if(!lay.has(par))lay.set(par,[]);lay.get(par).push(e)});
+  if(!drop.size)return els;
+  lay.forEach((L,par)=>{const p=par.p,miss=k=>p[k]===undefined||p[k]===null||p[k]==='';
+   const inner=L.find(x=>/_shadow$/.test(idOf(x)))||L[L.length-1];
+   if(miss('shadow_color')&&inner.p.color1)p.shadow_color=inner.p.color1;
+   if(miss('shadow_x')||miss('shadow_y')){const rad=(+par.rot||0)*Math.PI/180,dx=(inner.x+inner.w/2)-(par.x+par.w/2),dy=(inner.y+inner.h/2)-(par.y+par.h/2);
+    if(miss('shadow_x'))p.shadow_x=Math.round(dx*Math.cos(rad)+dy*Math.sin(rad));if(miss('shadow_y'))p.shadow_y=Math.round(-dx*Math.sin(rad)+dy*Math.cos(rad))}
+   if(miss('shadow_blur'))p.shadow_blur=L.length>1?Math.max(0,Math.round(Math.max(...L.map(x=>x.w))-par.w)):0;
+   p.shadow_enabled=true});
+  return els.filter(e=>!drop.has(e))};
+ /* every open path (.rtpage, editor JSON, native IBMS JSON) ends in finishLoad, so merge the shadow layers there */
+ {const _fl=finishLoad;finishLoad=function(){try{S.els=window.shadowCollapse(S.els)}catch(x){}return _fl.apply(this,arguments)};window.finishLoad=finishLoad}
+
+ /* ---- Preview: the table cell takes the Color Rectangle state colour of its point ---- */
+ function rectColor(cell){if(!(preview&&SIM.running)||!cell||!cell.rpt||!cell.rst||!cell.rst.length)return'';
+  const v=String(simValue(cell.rpt)),m=cell.rst.find(s=>s&&String(s.state)===v&&s.color);return m?m.color:''}
+ const _tH=tableHTML;
+ tableHTML=function(e,edit){const h=_tH(e,edit);if(!(preview&&SIM.running))return h;const T=e.p.tcells;
+  return h.replace(/<td data-r="(\d+)" data-c="(\d+)"([^>]*?) style="([^"]*)"/g,(m,r,c,mid,st)=>{const col=rectColor(T[r]&&T[r][c]);return col?`<td data-r="${r}" data-c="${c}"${mid} style="${st};background:${esc(col)}"`:m})};
+
+ /* ---- Properties panel: Color Rectangle section for the selected table cell ---- */
+ const curCell=()=>{const e=RT.tedit?byUid(RT.tedit):null;if(!e||e.type!=='table'||!RT.tsel)return null;const c=e.p.tcells[RT.tsel.ar]&&e.p.tcells[RT.tsel.ar][RT.tsel.ac];return c?{e,c}:null};
+ const _tU=tableUI;
+ tableUI=function(e){let h=_tU(e);const k=RT.tedit==e.uid&&RT.tsel?e.p.tcells[RT.tsel.ar][RT.tsel.ac]:null;
+  h+=`<div class="sec" style="margin-top:8px">Cell colour (Color Rectangle)</div>`;
+  if(!k)return h+`<div style="color:var(--mute);font-size:12px">Double-click the table and select a cell. On export every table cell becomes a Color Rectangle + Text Label.</div>`;
+  const st=Array.isArray(k.rst)?k.rst:[];
+  return h+`<div class="f"><label>Colour point</label><span class="cw"><input type="text" readonly value="${esc(k.rpt?k.rpt.name+' ('+(k.rpt.type||'')+')':'(not bound)')}"><button class="b mini" data-tx="rpt">…</button><button class="b mini" data-tx="rptx">×</button></span></div>
+  ${st.map((s,i)=>`<div class="cw"><input type="text" data-txs="state" data-i="${i}" value="${esc(s.state)}" placeholder="State" style="width:60px"><input type="color" data-txs="color" data-i="${i}" value="${esc(/^#[0-9a-f]{6}$/i.test(s.color||'')?s.color:'#22c55e')}"><button class="b mini" data-tx="sdel" data-i="${i}">×</button></div>`).join('')}
+  <div class="cw"><button class="b mini" data-tx="sadd">+ State colour</button><button class="b mini" data-tx="scopy" title="Copy these state colours to all selected cells">Copy to selection</button></div>
+  <div style="color:var(--mute);font-size:12px;margin-top:4px">Default colour = Fill colour (Table tab). States: 0/1 for digital, value for multistate.</div>`};
+ const pane=document.getElementById('pane');
+ pane.addEventListener('click',ev=>{const b=ev.target.closest('[data-tx]');if(!b)return;const cc=curCell();if(!cc)return;const{e,c}=cc,a=b.dataset.tx,i=+b.dataset.i;
+  const done=()=>{commit();renderCanvas();renderPane()};
+  if(a==='rpt'){pickPoints({},pt=>{if(pt)c.rpt=pt;else delete c.rpt;done()});return}
+  if(a==='rptx'){delete c.rpt;done();return}
+  if(a==='sadd'){c.rst=c.rst||[];const n=c.rst.length;c.rst.push({state:String(n),color:['#94a3b8','#22c55e','#ef4444','#f59e0b','#3b82f6'][n%5]});done();return}
+  if(a==='sdel'){c.rst.splice(i,1);done();return}
+  if(a==='scopy'){const R=tr();if(!R)return;const src=JSON.stringify(c.rst||[]);eachSel(e,x=>{if(x!==c)x.rst=JSON.parse(src)});done();return}});
+ pane.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.txs)return;const cc=curCell();if(!cc)return;const s=cc.c.rst&&cc.c.rst[+t.dataset.i];if(!s)return;
+  if(t.dataset.txs==='state')s.state=t.value.trim();else s.color=t.value;commit();renderCanvas();renderPane()});
+ try{refresh()}catch(x){}
+})();
+
+</script>
+<script>
+/* ===== v1.65: Toolbox "Table" now builds a real grid of Color Rectangle + Text Label cells ===== */
+(function(){
+ 'use strict';
+ window.addRectTable=function(x,y,rows,cols,cw,rh){rows=rows||5;cols=cols||4;cw=cw||110;rh=rh||32;
+  const W=cols*cw,H=rows*rh,x0=Math.max(0,gs(x-W/2)),y0=Math.max(0,gs(y-H/2)),bt=1;
+  let n=1;const used=new Set(S.els.map(e=>e.p.id));while(used.has('Table'+n+'_r1c1_rect'))n++;
+  const col=i=>{let s='',k=i+1;while(k>0){s=String.fromCharCode(65+(k-1)%26)+s;k=Math.floor((k-1)/26)}return s};
+  const added=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const tag='Table'+n+'_r'+(r+1)+'c'+(c+1),hd=r===0;
+   const rc=mkEl('multistaterectangle',0,0);rc.x=x0+c*cw;rc.y=y0+r*rh;rc.w=cw+bt;rc.h=rh+bt;
+   Object.assign(rc.p,{id:tag+'_rect',color1:hd?'#1e40af':'#ffffff',color2:'',border_color:'#94a3b8',border_thickness:bt,corner_radius:0,opacity:100});
+   rc.p.digitaltransform=[{state:'',_nodata:true,color1:hd?'#1e40af':'#ffffff'}];
+   const tl=mkEl('textlabel',0,0);tl.x=x0+c*cw;tl.y=y0+r*rh;tl.w=cw;tl.h=rh;
+   Object.assign(tl.p,{id:tag+'_lbl',text:hd?'Column '+col(c):'',fontsize:13,fontcolor:hd?'#ffffff':'#111827',textalign:'Left',margin:8,has_border:false,is_label:true,nodatatext:''});
+   if(hd)tl.p.fontstyle='B';
+   added.push(rc,tl)}
+  added.forEach(e=>S.els.push(e));sel=added.map(e=>e.uid);commit();refresh();return added};
+ const _add=addEl;
+ try{refresh()}catch(e){}
+})();
+
+</script>
+<script>
+/* ===== v1.66: "Table cells" tab - arrange a Color Rectangle + Text Label table as one group ===== */
+(function(){
+ 'use strict';
+ const RE=/^(.*)_r(\d+)c(\d+)_(rect|lbl)$/;
+ const selPrefix=()=>{for(const u of sel){const e=byUid(u);if(!e)continue;const m=RE.exec(e.p.id||'');if(m&&((m[4]==='rect'&&e.type==='multistaterectangle')||(m[4]==='lbl'&&e.type==='textlabel')))return m[1]}return null};
+ window.gtOn=()=>!preview&&selPrefix()!==null;
+ function model(prefix){const rects=[],lb=new Map();
+  S.els.forEach(e=>{const m=RE.exec(e.p.id||'');if(!m||m[1]!==prefix)return;
+   if(m[4]==='rect'&&e.type==='multistaterectangle')rects.push(e);else if(m[4]==='lbl'&&e.type==='textlabel')lb.set('r'+m[2]+'c'+m[3],e)});
+  if(!rects.length)return null;
+  const bt=Math.max(0,+rects[0].p.border_thickness||0);
+  const cl=v=>{v.sort((a,b)=>a-b);const o=[];v.forEach(x=>{if(!o.length||x-o[o.length-1]>12)o.push(x)});return o};
+  const idx=(a,v)=>{let b=0,d=1e9;a.forEach((x,i)=>{const t=Math.abs(x-v);if(t<d){d=t;b=i}});return b};
+  const xs=cl(rects.flatMap(r=>[r.x,r.x+r.w-bt])),ys=cl(rects.flatMap(r=>[r.y,r.y+r.h-bt]));
+  if(xs.length<2||ys.length<2)return null;
+  const cells=rects.map(r=>{const m=RE.exec(r.p.id),c=idx(xs,r.x),c2=idx(xs,r.x+r.w-bt),rr=idx(ys,r.y),r2=idx(ys,r.y+r.h-bt);
+   return{r:rr,c,rs:Math.max(1,r2-rr),cs:Math.max(1,c2-c),rect:r,lbl:lb.get('r'+m[2]+'c'+m[3])||null}});
+  return{prefix,bt,x0:xs[0],y0:ys[0],cols:xs.slice(1).map((x,i)=>x-xs[i]),rows:ys.slice(1).map((y,i)=>y-ys[i]),cells}}
+ const cover=M=>{const g=Array.from({length:M.rows.length},()=>Array(M.cols.length).fill(null));
+  M.cells.forEach(k=>{for(let i=k.r;i<k.r+k.rs&&i<g.length;i++)for(let j=k.c;j<k.c+k.cs&&j<g[0].length;j++)g[i][j]=k});return g};
+ const selCells=M=>M.cells.filter(k=>sel.includes(k.rect.uid)||(k.lbl&&sel.includes(k.lbl.uid)));
+ function range(M){const L=selCells(M);if(!L.length)return null;
+  return{r1:Math.min(...L.map(k=>k.r)),r2:Math.max(...L.map(k=>k.r+k.rs-1)),c1:Math.min(...L.map(k=>k.c)),c2:Math.max(...L.map(k=>k.c+k.cs-1))}}
+ function newCell(r,c,tmpl){const rect=mkEl('multistaterectangle',0,0),lbl=mkEl('textlabel',0,0);
+  if(tmpl){const rp={...tmpl.rect.p};delete rp.id;delete rp.property;Object.assign(rect.p,rp);
+   rect.p.digitaltransform=[{state:'',_nodata:true,color1:tmpl.rect.p.color1}];
+   if(tmpl.lbl){const lp={...tmpl.lbl.p};['id','property','text'].forEach(k=>delete lp[k]);Object.assign(lbl.p,lp)}}
+  lbl.p.text='';lbl.p.is_label=true;return{r,c,rs:1,cs:1,rect,lbl}}
+ function emit(M,removed){const X=[0],Y=[0];M.cols.forEach(w=>X.push(X[X.length-1]+w));M.rows.forEach(h=>Y.push(Y[Y.length-1]+h));
+  M.cells.forEach(k=>{const x=Math.round(M.x0+X[k.c]),y=Math.round(M.y0+Y[k.r]),w=X[k.c+k.cs]-X[k.c],h=Y[k.r+k.rs]-Y[k.r],tag=M.prefix+'_r'+(k.r+1)+'c'+(k.c+1);
+   Object.assign(k.rect,{x,y,w:w+M.bt,h:h+M.bt});k.rect.p.id=tag+'_rect';k.rect.p.border_thickness=M.bt;
+   if(k.lbl){Object.assign(k.lbl,{x,y,w,h});k.lbl.p.id=tag+'_lbl';if(!k.lbl.p.property&&k.lbl.p.nodatatext==='No Data')k.lbl.p.nodatatext=''}
+   [k.rect,k.lbl].forEach(e=>{if(e&&!S.els.includes(e))S.els.push(e)})});
+  (removed||[]).forEach(e=>{const i=S.els.indexOf(e);if(i>=0)S.els.splice(i,1)})}
+ const uids=L=>L.flatMap(k=>[k.rect.uid,k.lbl&&k.lbl.uid]).filter(Boolean);
+ function run(fn,needSel){const pf=selPrefix();if(!pf)return;const M=model(pf);if(!M)return toast('Table cells not found');
+  const R=range(M);if(needSel!==false&&!R)return toast('Select a table cell first');
+  const removed=[],out=fn(M,R,removed);if(out===false)return;
+  emit(M,removed);const alive=new Set(S.els.map(e=>e.uid));
+  sel=(out||sel).filter(u=>alive.has(u));commit();refresh()}
+ const hit=(k,R)=>k.r<=R.r2&&k.r+k.rs-1>=R.r1&&k.c<=R.c2&&k.c+k.cs-1>=R.c1;
+ function ask(title,label,val,cb){showDlg(`<h3>${title}</h3><div style="display:flex;gap:8px;align-items:center;margin:8px 0"><label for="gtN">${label}</label><input id="gtN" type="number" min="10" max="2000" value="${val}" style="width:90px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="b" data-x="1">Cancel</button><button class="b" id="gtOk">OK</button></div>`);
+  const i=document.getElementById('gtN'),go=()=>{const n=Math.round(+i.value);if(!(n>=10))return toast('Enter a size of 10 or more');hideDlg();cb(n)};
+  document.getElementById('gtOk').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>i.focus(),0)}
+ const ops={
+  gsel(){run(M=>uids(M.cells),false)},
+  gria(){ops._insR(true)},grib(){ops._insR(false)},gcia(){ops._insC(true)},gcib(){ops._insC(false)},
+  _insR(after){run((M,R)=>{const g=cover(M),at=after?R.r2+1:R.r1;let t=after?R.r2:R.r1;if(t===0&&after&&M.rows.length>1)t=1;const h=M.rows[t];
+   M.cells.forEach(k=>{if(k.r>=at)k.r++;else if(k.r+k.rs>at)k.rs++});M.rows.splice(at,0,h);const g2=cover(M),add=[];
+   for(let c=0;c<M.cols.length;c++){if(g2[at][c])continue;const tp=g[t][c];if(!tp)continue;const n=newCell(at,c,tp);M.cells.push(n);add.push(n)}
+   return uids(add)})},
+  _insC(after){run((M,R)=>{const g=cover(M),at=after?R.c2+1:R.c1,t=after?R.c2:R.c1,w=M.cols[t];
+   M.cells.forEach(k=>{if(k.c>=at)k.c++;else if(k.c+k.cs>at)k.cs++});M.cols.splice(at,0,w);const g2=cover(M),add=[];
+   for(let r=0;r<M.rows.length;r++){if(g2[r][at])continue;const tp=g[r][t];if(!tp)continue;const n=newCell(r,at,tp);M.cells.push(n);add.push(n)}
+   return uids(add)})},
+  grd(){run((M,R,rm)=>{const n=R.r2-R.r1+1;if(M.rows.length<=n){toast('A table needs at least one row');return false}
+   M.cells=M.cells.filter(k=>{const o=Math.max(0,Math.min(k.r+k.rs-1,R.r2)-Math.max(k.r,R.r1)+1),ns=k.rs-o;if(ns<=0){rm.push(k.rect,k.lbl);return false}
+    k.r=k.r<R.r1?k.r:(k.r>R.r2?k.r-n:R.r1);k.rs=ns;return true});M.rows.splice(R.r1,n);return uids(M.cells)})},
+  gcd(){run((M,R,rm)=>{const n=R.c2-R.c1+1;if(M.cols.length<=n){toast('A table needs at least one column');return false}
+   M.cells=M.cells.filter(k=>{const o=Math.max(0,Math.min(k.c+k.cs-1,R.c2)-Math.max(k.c,R.c1)+1),ns=k.cs-o;if(ns<=0){rm.push(k.rect,k.lbl);return false}
+    k.c=k.c<R.c1?k.c:(k.c>R.c2?k.c-n:R.c1);k.cs=ns;return true});M.cols.splice(R.c1,n);return uids(M.cells)})},
+  gmg(){run((M,R,rm)=>{let ch=true;while(ch){ch=false;M.cells.forEach(k=>{if(!hit(k,R))return;
+    const a=Math.min(R.r1,k.r),b=Math.max(R.r2,k.r+k.rs-1),c=Math.min(R.c1,k.c),d=Math.max(R.c2,k.c+k.cs-1);
+    if(a!==R.r1||b!==R.r2||c!==R.c1||d!==R.c2){R.r1=a;R.r2=b;R.c1=c;R.c2=d;ch=true}})}
+   const L=M.cells.filter(k=>hit(k,R));if(L.length<2){toast('Select 2 or more cells to merge');return false}
+   const an=L.slice().sort((p,q)=>p.r-q.r||p.c-q.c)[0];
+   L.forEach(k=>{if(k!==an){rm.push(k.rect,k.lbl);if(an.lbl&&!an.lbl.p.text&&!an.lbl.p.property&&k.lbl&&k.lbl.p.text)an.lbl.p.text=k.lbl.p.text}});
+   M.cells=M.cells.filter(k=>k===an||!hit(k,R));an.r=R.r1;an.c=R.c1;an.rs=R.r2-R.r1+1;an.cs=R.c2-R.c1+1;return uids([an])})},
+  gum(){run((M,R)=>{const add=[];M.cells.slice().forEach(k=>{if(!hit(k,R)||(k.rs===1&&k.cs===1))return;
+    const rs=k.rs,cs=k.cs;k.rs=1;k.cs=1;for(let i=0;i<rs;i++)for(let j=0;j<cs;j++){if(!i&&!j)continue;const n=newCell(k.r+i,k.c+j,k);M.cells.push(n);add.push(n)}});
+   if(!add.length){toast('No merged cell in the selection');return false}return uids(M.cells.filter(k=>hit(k,R)))})},
+  gcw(){const pf=selPrefix(),M=pf&&model(pf),R=M&&range(M);if(!R)return toast('Select a table cell first');
+   ask('Column width','Width (px)',M.cols[R.c1],n=>run((M2,R2)=>{for(let c=R2.c1;c<=R2.c2;c++)M2.cols[c]=n}))},
+  grh(){const pf=selPrefix(),M=pf&&model(pf),R=M&&range(M);if(!R)return toast('Select a table cell first');
+   ask('Row height','Height (px)',M.rows[R.r1],n=>run((M2,R2)=>{for(let r=R2.r1;r<=R2.r2;r++)M2.rows[r]=n}))},
+  gce(){run((M,R)=>{const a=R.c1===R.c2?0:R.c1,b=R.c1===R.c2?M.cols.length-1:R.c2;let s=0;for(let c=a;c<=b;c++)s+=M.cols[c];const w=Math.round(s/(b-a+1));for(let c=a;c<=b;c++)M.cols[c]=w})},
+  gre(){run((M,R)=>{const a=R.r1===R.r2?0:R.r1,b=R.r1===R.r2?M.rows.length-1:R.r2;let s=0;for(let r=a;r<=b;r++)s+=M.rows[r];const h=Math.round(s/(b-a+1));for(let r=a;r<=b;r++)M.rows[r]=h})},
+  gbold(){ops._fs('B')},gital(){ops._fs('I')},gund(){ops._fs('U')},
+  _fs(ch){run(M=>{const L=selCells(M).filter(k=>k.lbl),on=!L.every(k=>String(k.lbl.p.fontstyle||'').includes(ch));
+   L.forEach(k=>{let s=String(k.lbl.p.fontstyle||'').replace(ch,'');if(on)s+=ch;k.lbl.p.fontstyle=s})})},
+  gal(){ops._al('Left')},gac(){ops._al('Center')},gar(){ops._al('Right')},
+  _al(v){run(M=>{selCells(M).forEach(k=>{if(k.lbl)k.lbl.p.textalign=v})})},
+  gfp(){ops._sz(1)},gfm(){ops._sz(-1)},
+  _sz(d){run(M=>{selCells(M).forEach(k=>{if(k.lbl)k.lbl.p.fontsize=Math.max(6,(+k.lbl.p.fontsize||13)+d)})})},
+  ghd(){run(M=>{M.cells.filter(k=>k.r===0).forEach(k=>{k.rect.p.color1='#1e40af';const n=(k.rect.p.digitaltransform||[]).find&&(k.rect.p.digitaltransform||[]).find(s=>s&&s._nodata);if(n)n.color1='#1e40af';
+    if(k.lbl){k.lbl.p.fontcolor='#ffffff';if(!String(k.lbl.p.fontstyle||'').includes('B'))k.lbl.p.fontstyle=String(k.lbl.p.fontstyle||'')+'B'}})})},
+  gbp(){run(M=>{M.bt=Math.min(8,M.bt+1)},false)},gbm(){run(M=>{M.bt=Math.max(0,M.bt-1)},false)}};
+ Object.assign(CMD,ops);
+ RIB.gtable=[
+  ['Table',[['Select table','gsel','Select every cell of this table (to move it as a group)'],['Header style','ghd','Style the first row as a header']]],
+  ['Rows',[['Row above','grib'],['Row below','gria'],['Delete row','grd'],['Height…','grh','Row height'],['Equal rows','gre']]],
+  ['Columns',[['Col left','gcib'],['Col right','gcia'],['Delete col','gcd'],['Width…','gcw','Column width'],['Equal cols','gce']]],
+  ['Merge',[['Merge','gmg','Merge selected cells'],['Unmerge','gum']]],
+  ['Font',[['B','gbold','Bold'],['I','gital','Italic'],['U','gund','Underline'],['A+','gfp','Bigger text'],['A−','gfm','Smaller text'],['@color:gfont:A','x','Text color'],['@color:gfill:Fill','x','Cell fill']]],
+  ['Align',[['⇤','gal','Left'],['↔','gac','Center'],['⇥','gar','Right']]],
+  ['Border',[['Thicker','gbp'],['Thinner','gbm'],['@color:gbord:Color','x','Border color']]]];
+ document.getElementById('rib').addEventListener('change',ev=>{const t=ev.target,c=t.dataset&&t.dataset.c;
+  if(c==='gfont')run(M=>{selCells(M).forEach(k=>{if(k.lbl)k.lbl.p.fontcolor=t.value})});
+  else if(c==='gfill')run(M=>{selCells(M).forEach(k=>{k.rect.p.color1=t.value;const n=Array.isArray(k.rect.p.digitaltransform)&&k.rect.p.digitaltransform.find(s=>s&&s._nodata);if(n)n.color1=t.value})});
+  else if(c==='gbord')run(M=>{M.cells.forEach(k=>{k.rect.p.border_color=t.value})},false)});
+ const _a=window.addRectTable;window.addRectTable=function(){const r=_a.apply(this,arguments);rtab='gtable';try{renderRibbon()}catch(e){}return r};
+ try{refresh()}catch(e){}
+})();
+
+</script>
+<script>
+/* ===== v1.67: Table tab - Colour point button ===== */
+(function(){
+ 'use strict';
+ const g=RIB.table.find(x=>x[0]==='Points');if(g)g[1].splice(1,0,['Colour pt','tcp','Bind a point to the Color Rectangle of the selected cell (state colours are set in the panel)']);
+ CMD.tcp=()=>{const e=tcur();if(!e||!RT.tedit||!RT.tsel)return toast('Double-click the table and select a cell first');const{ar,ac}=RT.tsel;
+  pickPoints({},pt=>{const c=e.p.tcells[ar][ac];if(pt)c.rpt=pt;else delete c.rpt;commit();renderCanvas();renderPane()})};
+ try{refresh()}catch(x){}
+})();
+</script>
+<script>
+/* ===== v1.68: canvas look of the Color Rectangle (body) / Text Label (header) table design ===== */
+(function(){
+ 'use strict';
+ const _t=tableHTML;
+ tableHTML=function(e,edit){const h=_t(e,edit),p=e.p,T=p.tcells,
+  grad=!edit&&p.rect_color2&&/gradient/i.test(p.colorstyle||''),
+  g=/radial/i.test(p.colorstyle||'')?`radial-gradient(${esc(p.back_color||'#ffffff')},${esc(p.rect_color2)})`:`linear-gradient(${90+(+p.rect_angle||0)}deg,${esc(p.back_color||'#ffffff')},${esc(p.rect_color2||'#ffffff')})`;
+  return h.replace(/<td data-r="(\d+)" data-c="(\d+)"([^>]*?) style="([^"]*)"/g,(m,r,c,mid,st)=>{r=+r;const cell=T[r]&&T[r][+c];if(!cell)return m;let x='';
+   const hd=p.header_row&&r==0;
+   if(hd){const fs=String(p.header_fontstyle||'');
+    if(p.header_fontfamily)x+=`font-family:'${esc(p.header_fontfamily)}',sans-serif;`;
+    if(+p.header_fontsize&&!+cell.fs)x+=`font-size:${+p.header_fontsize}px;`;
+    if(/B/.test(fs)||/bold/i.test(fs))x+='font-weight:700;';
+    if(/I/.test(fs)||/italic/i.test(fs))x+='font-style:italic;';
+    if(/U/.test(fs)||/underline/i.test(fs))x+='text-decoration:underline;';
+    if(p.header_textalign&&!cell.al)x+=`text-align:${String(p.header_textalign).toLowerCase()};`;
+    if(p.header_margin!==undefined&&p.header_margin!=='')x+=`padding:0 ${+p.header_margin||0}px;`;
+    if(p.header_frame)x+=`outline:1px solid ${esc(p.border_color||'#94a3b8')};outline-offset:-3px;`}
+   else if(grad&&!cell.bg&&!(p.zebra&&r%2==(p.header_row?0:1)))x+=`background:${g};`;
+   return x?`<td data-r="${r}" data-c="${c}"${mid} style="${st};${x}"`:m})};
+ try{refresh()}catch(x){}
+})();
 </script>
 </body>
 </html>
