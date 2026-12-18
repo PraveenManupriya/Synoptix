@@ -6603,5 +6603,39 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
 
 })();
 </script>
+<script id="textlabel-inline-edit">
+/* Double-click a Text Value (textlabel) cell to type its text directly on the canvas.
+   Enter = save, Esc = cancel, click elsewhere = save. Edits "Default Text" (p.text) and is undoable. */
+(function(){
+ function startTextEdit(e){
+  const n=page.querySelector('.el[data-uid="'+e.uid+'"]'),f=n&&n.querySelector('.fld');if(!f)return;
+  if(f.querySelector('input.tl-edit'))return;
+  const al=String(e.p.textalign||'Left').toLowerCase();
+  const inp=document.createElement('input');inp.type='text';inp.className='tl-edit';inp.value=(e.p.text==null?'':String(e.p.text));
+  inp.style.cssText='width:100%;height:100%;box-sizing:border-box;margin:0;padding:0 4px;border:0;outline:2px solid #2563eb;outline-offset:-2px;background:#fff;color:#111827;font:inherit;text-align:'+(al=='center'?'center':al=='right'?'right':'left')+';';
+  f.textContent='';f.appendChild(inp);inp.focus();inp.select();
+  let done=false;
+  const fin=save=>{if(done)return;done=true;
+   if(save&&inp.value!==(e.p.text==null?'':String(e.p.text))){e.p.text=inp.value;commit()}
+   refresh()};
+  ['mousedown','mouseup','click','dblclick','contextmenu','dragstart','wheel'].forEach(t=>inp.addEventListener(t,ev=>ev.stopPropagation()));
+  inp.addEventListener('keydown',ev=>{ev.stopPropagation();
+   if(ev.key==='Enter'){ev.preventDefault();fin(true)}
+   else if(ev.key==='Escape'){ev.preventDefault();fin(false)}});
+  inp.addEventListener('blur',()=>fin(true));
+ }
+ page.addEventListener('dblclick',ev=>{
+  try{
+   if(preview||(typeof RT!=='undefined'&&RT.tedit))return;
+   if(ev.target.closest&&ev.target.closest('input.tl-edit'))return;
+   const n=ev.target.closest&&ev.target.closest('.el');if(!n)return;
+   const e=byUid(n.dataset.uid);
+   if(!e||e.type!=='textlabel'||e.locked)return;
+   ev.preventDefault();ev.stopPropagation();
+   sel=[e.uid];refresh();startTextEdit(e);
+  }catch(err){try{__dbg(err)}catch(_e){}}
+ });
+})();
+</script>
 </body>
 </html>
