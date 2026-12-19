@@ -741,3 +741,45 @@ body #typebar .tb-chip{padding:4px 10px 4px 5px;font-variant-numeric:tabular-num
 body #typebar .tb-chip em{display:none}
 body #typebar #typesel::picker-icon{display:none}
 @media(max-width:700px){body #typebar{flex-wrap:wrap}body #typebar .tb-sep{display:none}}
+
+/* ---------- Insert table dialog ---------- */
+#dlg .box:has(.tb-dlg){width:min(440px,94vw);padding:22px 24px 18px;overflow:visible}
+.tb-dlg{display:flex;flex-direction:column;gap:16px}
+.tb-head{display:flex;gap:12px;align-items:center}
+.tb-ico{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--accbg);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));flex:none}
+#dlg .tb-head h3{margin:0;font-size:17px;font-weight:650;letter-spacing:.1px}
+.tb-sub{font-size:12px;color:var(--mute);margin-top:2px}
+.tb-fields{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:12px;padding:6px 14px;background:var(--surface,var(--bg))}
+.tb-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.tb-row+.tb-row{border-top:1px solid var(--line)}
+.tb-lbl{display:flex;flex-direction:column;gap:1px}
+.tb-lbl label{font-weight:600;font-size:13px;color:var(--ink)}
+.tb-lbl span{font-size:11px;color:var(--mute)}
+.tb-step{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden;transition:border-color .12s,box-shadow .12s}
+.tb-step:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+#dlg .tb-step input[type=number]{width:64px;text-align:center;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;background:var(--surface,var(--bg));color:var(--ink);font:600 14px system-ui,sans-serif;padding:6px 4px;outline:0;box-shadow:none;-moz-appearance:textfield;appearance:textfield}
+#dlg .tb-step input.bad{color:#f0616d;background:color-mix(in srgb,#f0616d 10%,var(--surface,var(--bg)))}
+.tb-step input::-webkit-outer-spin-button,.tb-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.tb-sb{width:34px;border:0;background:var(--panel);color:var(--ink);font-size:17px;line-height:1;cursor:pointer;transition:background .12s}
+.tb-sb:hover{background:var(--hov)}.tb-sb:active{background:var(--accbg)}
+.tb-prev-wrap{display:flex;flex-direction:column;gap:7px}
+.tb-prev-h{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.tb-prev-h b{font-weight:600;text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink)}
+.tb-prev{display:grid;gap:3px;height:112px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.tb-prev i{display:block;border-radius:3px;background:color-mix(in srgb,var(--ink) 11%,transparent);border:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.tb-prev i.h{background:color-mix(in srgb,var(--acc) 55%,transparent);border-color:color-mix(in srgb,var(--acc) 70%,transparent)}
+.tb-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:14px;border-top:1px solid var(--line);margin:0 -24px;padding-inline:24px}
+.tb-keys{font-size:11.5px;color:var(--mute)}
+.tb-keys kbd{font-size:11px;padding:1px 5px}
+.tb-btns{display:flex;gap:8px}
+.tb-btns .b{padding:7px 14px}
+.tb-btns .b.on{font-weight:600}
+@media (max-width:480px){.tb-keys{display:none}.tb-foot{justify-content:flex-end}}
+
+/* ---------- ribbon colour controls: swatch + hex box ---------- */
+.cl{gap:5px}
+.cl .clhex{width:66px;height:22px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface,var(--bg));color:var(--ink);font:11.5px ui-monospace,Consolas,monospace;text-transform:lowercase;cursor:text;outline:0;transition:border-color .12s,box-shadow .12s}
+.cl .clhex:hover{border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
+.cl .clhex:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.cl .clhex.bad{border-color:#f0616d;box-shadow:0 0 0 3px #f0616d33}
+.cl input[type=color]{width:24px;height:22px;border-radius:5px;flex:none}

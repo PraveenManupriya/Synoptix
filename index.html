@@ -30,7 +30,773 @@
 <div id="st"><span id="s1"></span><span id="s2"></span></div>
 <div id="dlg"><div class="box"></div></div><div id="cm"></div><div id="toast"></div>
 <datalist id="pts"></datalist>
-<script type="text/xml" id="x-cfg"></script>
+<script type="text/xml" id="x-cfg"><CellConfig>
+        <Cell type='*'>
+                <Property group='General' name='width' label='Width' type='int' ___required='false' />
+                <Property group='General' name='height' label='Height' type='int' required='false' />
+                <Property group='General' name='top' label='Top' type='int' required='false' />
+                <Property group='General' name='left' label='Left' type='int' required='false' />
+                <Property group='General' name='id' label='ID' type='string' required='true' />
+                <Property group='General' name='initcmd' label='Init Command' type='string' required='false' />
+        </Cell>
+        <Cell type='piechart'>
+            <Property group='Data' name='property' label='Point Name' type='property' type_filter='JSON' required='false' />
+            <Property group='Chart' name='title' label='Title' type='string'  required='false' />
+            <Property group='Chart' name='title-font-size' label='Title Size' type='int'  required='false' />
+            <Property group='Chart' name='border_thickness' label='Border Thickness' type='int' required='false' />
+            <Property group='Chart' name='border_color' label='Border Color' type='color' required='false' />
+            <Property group='Chart' name='background' label='Background' type='color' required='false' />
+            <Property group='Chart' name='axis-color' label='Text Color' type='color' required='false' />
+            <Property group='Chart' name='legend-title-color' label='Legend Label Color' type='color' required='false' />
+            <Property group='Chart' name='legend-visibility' label='Legend Placement' type='textchoice' choices='Hidden,Inline,Tooltip' required='false' />
+            <Property group='Chart' name='tip-color' label='Tooltip Color' type='color' required='false' />
+        </Cell>
+        <Cell type='barchart,linechart,areachart'>
+            <Property group='Data' name='property' label='Point Name' type='property' type_filter='JSON' required='false' />
+
+            <Property group='Chart' name='title' label='Title' type='string'  required='false' />
+            <Property group='Chart' name='title-font-size' label='Title Size' type='int'  required='false' />
+            <Property group='Chart' name='border_thickness' label='Border Thickness' type='int' required='false' />
+            <Property group='Chart' name='border_color' label='Border Color' type='color' required='false' />
+            <Property group='Chart' name='background' label='Background' type='color' required='false' />
+            <Property group='Chart' name='axis-color' label='Axis Colors' type='color' required='false' />
+            <!--
+            <Property group='Chart' name='legend-visibility' label='Legend Placement' type='string' required='false' />
+            -->
+            <Property group='Chart' name='legend-title-color' label='Legend Label Color' type='color' required='false' />
+            <Property group='Chart' name='legend-visibility' label='Legend Placement' type='textchoice' choices='Hidden,Inline,Tooltip' required='false' />
+            <Property group='Chart' name='tip-color' label='Tooltip Color' type='color' required='false' />
+
+            <Property group='X-Axis' name='x-axis-title' label='Title' type='string' required='false' />
+            <Property group='X-Axis' name='x-axis-font-size' label='Title Font Size' type='int' required='false' />
+            <Property group='X-Axis' name='x-axis-color' label='Color' type='color' required='false' />
+            <!--
+            <Property group='X-Axis' name='x-axis-show-grid' label='Show Grid' type='boolean' required='false' />
+            -->
+            <Property group='X-Axis' name='x-axis-grid-color' label='Grid Color' type='color' required='false' />
+            <Property group='X-Axis' name='x-axis-grid-thickness' label='Grid Thickness' type='int' required='false' />
+            <Style  group='X-Axis' type='Axis Orientation' label='Label Orientation' />
+            <Property group='X-Axis' name='x-axis-label-font-size' label='Label Font Size' type='int' required='false' />
+            
+            <Property group='Y-Axis' name='y-axis-title' label='Title' type='string' required='false' />
+            <Property group='Y-Axis' name='y-axis-font-size' label='Title Font Size' type='int' required='false' />
+            <Property group='Y-Axis' name='y-axis-color' label='Color' type='color' required='false' />
+            <!--
+            <Property group='Y-Axis' name='y-axis-show-grid' label='Show Grid' type='boolean' required='false' />
+            -->
+            <Property group='Y-Axis' name='y-axis-max-value' label='Max Value' type='double' required='false' />
+            <Property group='Y-Axis' name='y-axis-min-value' label='Min Value' type='double' required='false' />
+            <Property group='Y-Axis' name='y-axis-grid-color' label='Grid Color' type='color' required='false' />
+            <Property group='Y-Axis' name='y-axis-grid-thickness' label='Grid Thickness' type='int' required='false' />
+            <Property group='Y-Axis' name='y-axis-label-font-size' label='Label Font Size' type='int' required='false' />
+
+
+            <Property group='Graph 1' name='bar-color-1' label='Bar Color' type='color' required='false' />
+            <Property group='Graph 1' name='legend-title-1' label='Legend Title' type='string' required='false' />
+            <Property group='Graph 1' name='bar-type-1' label='Type'  type='textchoice' choices='bar,line,area'  required='false' />
+            
+            <Property group='Graph 2' name='bar-color-2' label='Bar Color' type='color' required='false' />
+            <Property group='Graph 2' name='legend-title-2' label='Legend Title' type='string' required='false' />
+            <Property group='Graph 2' name='bar-type-2' label='Type' type='textchoice' choices='bar,line,area'  required='false' />
+
+            <Property group='Graph 3' name='bar-color-3' label='Bar Color' type='color' required='false' />
+            <Property group='Graph 3' name='legend-title-3' label='Legend Title' type='string' required='false' />
+            <Property group='Graph 3' name='bar-type-3' label='Type' type='textchoice' choices='bar,line,area' required='false' />
+        </Cell>
+        <Cell type='image'>
+                <Property group='Image' name='default_image' label='Image' type='resource/image' required='true' />
+                <Property group='Image' name='fill' label='Enable Stretching' type='boolean' required='false' />
+                <Property group='Image' name='opacity' label='Opacity' type='percentage' required='false' />
+                <Property group='Border' name='border_thickness' label='Line Thickness' type='int' required='false' />
+                <Property group='Border' name='border_color' label='Line Color' type='color' required='false' />
+        </Cell>
+        <Cell type='animation'>
+                <Property group='Image' name='default_image' label='Image' type='resource/animation' required='true' />
+                <Property group='Image' name='fill' label='Enable Stretching' type='boolean' required='false' />
+                <Property group='Image' name='opacity' label='Opacity' type='percentage' required='false' />
+                <Property group='Image' name='speed' label='Playback Speed (×)' type='double' />
+                <Property group='Image' name='stop_frame' label='Stop Frame' type='int' />
+                <Property group='Border' name='border_thickness' label='Line Thickness' type='int' required='false' />
+                <Property group='Border' name='border_color' label='Line Color' type='color' required='false' />
+        </Cell>
+        <Cell type='textlabel'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_property='' />
+                <Property group='Data' name='nodatatext' label='No-Data Text' type='string' required='false' />
+                <Property group='Data' name='has_units' label='Enable Units' type='boolean' required='false' />
+                <Property group='Data' name='units' label='Units Override' type='string' required='false' />
+                <Property group='Data' name='change_page' label='Switch Page' type='string' required='false' />
+                <Property group='Data' name='is_label' label='Act as a Label' type='boolean' required='false' />
+                <Property group='Text' name='text' label='Default Text' type='string' required='false' />
+                <Property group='Text' name='fontfamily' label='Font' type='fontname' required='false' />
+                <Property group='Text' name='fontsize' label='Font Size' type='int' required='false' />
+                <Property group='Text' name='margin' label='Margin' type='int' required='false' />
+                <Property group='Text' name='fontcolor' label='Font Color' type='color' required='false' />
+                <Property group='Text' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+                <Property group='Text' name='textalign' label='Text Alignment' type='textchoice' choices='Left,Right,Center' required='false' />
+                <Property group='Text' name='back_color' label='Background Color' type='color' required='false' />
+                <Property group='Text' name='has_border' label='Enable Frame' type='boolean' required='false' />
+        </Cell>
+        <Cell type='color'>
+            <Property name='corner_radius' label='Corner Radius' type='double' />
+            <Property name='color1' label='Color 1' type='color' />
+            <Property name='color2' label='Color 2' type='color' />
+            <Style type='Color Style' label='Color Style' />
+            <Property name='border_color' label='Border Color' type='color' />
+            <Property name='angle' label='Angle' type='int' />
+            <Property name='opacity' label='Opacity' type='percentage' required='false' />
+            <Property name='border_thickness' label='Line Thickness' type='int' />
+        </Cell>
+        <Cell type='ellipse'>
+            <Property name='color1' label='Color 1' type='color' />
+            <Property name='color2' label='Color 2' type='color' />
+            <Style type='Color Style' label='Color Style' />
+            <Property name='angle' label='Angle' type='int' />
+            <Property name='border_color' label='Border Color' type='color' />
+            <Property name='opacity' label='Opacity' type='percentage' required='false' />
+            <Property name='border_thickness' label='Line Thickness' type='int' />
+        </Cell>
+        <Cell type='polygon'>
+            <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+            <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                <StateProperties>
+                    <Property name='color1' label='Color 1' type='color' />
+                    <Property name='color2' label='Color 2' type='color' />
+                    <Property name='can_blink' label='Enable Blinking' type='boolean' required='false' /> 
+                    <Property name='border_color' label='Border Color' type='color' required='false' />
+                    <Property name='border_thickness' label='Border Thickness' type='int' required='false' />
+                </StateProperties>
+            </Property>
+            <Property group='Data' name='change_page' label='Switch Page' type='string' required='false' />
+            <Property group='Shape' name='color1' label='Color 1' type='color' />
+            <Property group='Shape' name='color2' label='Color 2' type='color' />
+            <Property group='Shape' name='opacity' label='Opacity' type='percentage' required='false' />
+            <Style group='Color Variation' type='Color Style' label='Color Style' />
+            <Property group='Color Variation' name='angle' label='Angle' type='int' />   
+            <Property group='Color Variation' name='border_color' label='Border Color' type='color' required='false' />
+            <Property group='Color Variation' name='border_thickness' label='Border Thickness' type='int' required='false' />
+        
+            <Property group='Shadow' name='shadow_enabled' label='Enable Box Shadow' type='boolean' required='false' />
+            <Property group='Shadow' name='shadow_color' label='Shadow Color' type='color' required='false' />
+            <Property group='Shadow' name='shadow_blur' label='Shadow Blur' type='int' required='false' />
+            <Property group='Shadow' name='shadow_x' label='Shadow X Offset' type='int' required='false' />
+            <Property group='Shadow' name='shadow_y' label='Shadow Y Offset' type='int' required='false' />
+</Cell>
+        <Cell type='triangle'>
+            <!--
+            <Property name='colorstyle' label='Color Style' type='string' required='false' />
+            -->
+            <Property name='rotation_angle' label='Rotation Angle' type='int' />
+            <Property name='color1' label='Color 1' type='color' />
+            <Property name='color2' label='Color 2' type='color' />
+            <Style type='Color Style' label='Color Style' />
+            <Property name='angle' label='Angle' type='int' />
+            <Property name='border_color' label='Border Color' type='color' />
+            <Property name='opacity' label='Opacity' type='percentage' required='false' />
+            <Property name='border_thickness' label='Line Thickness' type='int' />
+        </Cell>
+	<Cell type='valuecommand'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_property='AO,DO,TO,Binary,Text,Value' />
+                <Property group='Data' name='rounding' label='Round Off' type='int' required='false' />
+                <Property group='Data' name='nodatatext' label='No Data Text' type='string' required='false' />
+                <Property group='Data' name='has_units' label='Enable Units' type='boolean' required='false' />
+                <Property group='Data' name='units' label='Units Override' type='string' required='false' />
+                <Property group='Data' name='max_limit' label='Max Limit' type='string' required='false' />
+                <Property group='Data' name='min_limit' label='Min Limit' type='string' required='false' />
+
+
+                <Property group='Text' name='fontfamily' label='Font' type='fontname' required='false' />
+                <Property group='Text' name='fontsize' label='Font Size' type='int' required='false' />
+                <Property group='Text' name='fontcolor' label='Font Color' type='color' required='false' />
+                <Property group='Text' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+                <Property group='Text' name='textalign' label='Text Alignment' type='textchoice' choices='Left,Right,Center' required='false' />
+                <Property group='Text' name='back_color' label='Background Color' type='color' required='false' />
+                <Property group='Button' name='button_label' label='Button Label' type='string' required='false' />
+                <Property group='Button' name='button_width' label='Button Width' type='int' required='false' />
+                
+                <Property group='Button' name='normal_face_color' label='Button Color' type='color' required='false' />
+                <Property group='General' name='custom-write-uri' label='Custom URI' type='string' required='false' />
+	        <Property group='Button' name='button_fontcolor' label='Button Text Color' type='color' required='false' />
+	</Cell>
+	<Cell type='selectioncommand'>
+                <Property group='Data' name='property' type_filter='TO,DO' label='Property' type='property' required='false' />
+                <Property group='Data' name='nodatatext' label='No Data Text' type='string' required='false' />
+                <Property group='Data' name='item_list' label='Items' type='label_value_list' required='false' />
+                <Property group='Text' name='fontfamily' label='Font' type='fontname' required='false' />
+                <Property group='Text' name='fontsize' label='Font Size' type='int' required='false' />
+                <Property group='Text' name='fontcolor' label='Font Color' type='color' required='false' />
+                <Property group='Text' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+                <Property group='Text' name='textalign' label='Text Alignment' type='textchoice' choices='Left,Right,Center' required='false' />
+                <Property group='Text' name='back_color' label='Background Color' type='color' required='false' />
+                <Property group='Button' name='button_width' label='Button Width' type='int' required='false' />
+                <Property group='General' name='custom-write-uri' label='Custom URI' type='string' required='false' />
+	</Cell>
+    <Cell type='commandbutton'>
+        <Property group='Data' name='property' label='Point Name' type='property' required='false' type_filter='DO,AO,TO,Value,Text,Binary' />
+        <Property group='Data' name='value' label='Command Value' type='int' required='false' />
+        <Property group='Button' name='normal_face_color' label='Button Color' type='color' required='false' />
+        <Property group='Button' name='corner_radius' label='Corner Radius' type='int' required='false' />
+        <Property group='Button' name='text' label='Label' type='string' required='false' />
+        <Property group='Button' name='fontfamily' label='Font' type='fontname' required='false' />
+        <Property group='Button' name='fontsize' label='Font Size' type='int' required='false' />
+        <Property group='Button' name='fontcolor' label='Font Color' type='color' required='false' />
+        <Property group='Button' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+        <Property group='Customization' name='normal_image' label='Normal Image' type='resource/image' required='false' />
+        <Property group='Customization' name='pressed_image' label='Pressed Image' type='resource/image' required='false' />
+        <Property group='General' name='custom-write-uri' label='Custom URI' type='string' required='false' />
+        <!--
+        <Property name='pressed_face_color' label='Pressed Color' type='color' required='false' />
+        -->
+    </Cell>
+    <Cell type='navigationbutton'>
+        <Property group='Data' name='change_page' label='Switch Page' type='string' required='false' />
+        <Property group='Button' name='normal_face_color' label='Button Color' type='color' required='false' />
+        <Property group='Button' name='corner_radius' label='Corner Radius' type='int' required='false' />
+        <Property group='Button' name='text' label='Label' type='string' required='false' />
+        <Property group='Button' name='fontfamily' label='Font' type='fontname' required='false' />
+        <Property group='Button' name='fontsize' label='Font Size' type='int' required='false' />
+        <Property group='Button' name='fontcolor' label='Font Color' type='color' required='false' />
+        <Property group='Button' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+        <Property group='Customization' name='normal_image' label='Normal Image' type='resource/image' required='false' />
+        <Property group='Customization' name='pressed_image' label='Pressed Image' type='resource/image' required='false' />
+        <!--
+        <Property name='pressed_face_color' label='Pressed Color' type='color' required='false' />
+        -->
+    </Cell>
+        <Cell type='incrementcommandbutton'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_filter='DO,AO,Value' />
+                <Property group='Data' name='value' label='Increment Value' type='int' required='false' />
+                <Property group='Data' name='max_limit' label='Max Limit' type='string' required='false' />
+                <Property group='Data' name='min_limit' label='Min Limit' type='string' required='false' />
+                <Property group='Button' name='normal_face_color' label='Button Color' type='color' required='false' />
+                <Property group='Button' name='corner_radius' label='Corner Radius' type='int' required='false' />
+                <Property group='Button' name='text' label='Label' type='string' required='false' />
+                <Property group='Button' name='fontfamily' label='Font' type='fontname' required='false' />
+                <Property group='Button' name='fontsize' label='Font Size' type='int' required='false' />
+                <Property group='Button' name='fontcolor' label='Font Color' type='color' required='false' />
+                <Property group='Button' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+                <Property group='Customization' name='normal_image' label='Normal Image' type='resource/image' required='false' />
+                <Property group='Customization' name='pressed_image' label='Pressed Image' type='resource/image' required='false' />
+                <Property group='General' name='custom-write-uri' label='Custom URI' type='string' required='false' />
+                <!--
+                <Property name='pressed_face_color' label='Pressed Color' type='color' required='false' />
+                -->
+        </Cell>
+        <Cell type='circularcommandbutton'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_filter='DO,AO,TO,Value,Text,Binary' />
+                <Property group='Data' name='value' label='Command Value' type='int' required='false' />
+                <Property group='Button' name='normal_face_color' label='Button Color' type='color' required='false' />
+                <Property group='Button' name='text' label='Label' type='string' required='false' />
+                <Property group='Button' name='fontfamily' label='Font' type='fontname' required='false' />
+                <Property group='Button' name='fontsize' label='Font Size' type='int' required='false' />
+                <Property group='Button' name='fontcolor' label='Font Color' type='color' required='false' />
+                <Property group='Button' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+                <Property group='General' name='custom-write-uri' label='Custom URI' type='string' required='false' />
+        </Cell>
+        <Cell type='togglebutton'>
+                <Property group='Data' name='property' label='Point Name' type_filter='TO,DO,Binary,Text,Value' type='property' required='false' />
+                <Property group='Data' name='normal_value' label='Normal Value' type='string' required='false' />
+                <Property group='Data' name='pressed_value' label='Pressed Value' type='string' required='false' />
+                <Property group='Button' name='normal_face_color' label='Button Color' type='color' required='false' />
+                <Property group='Button' name='corner_radius' label='Corner Radius' type='int' required='false' />
+                <Property group='Button' name='text' label='Label' type='string' required='false' />
+                <Property group='Button' name='fontfamily' label='Font' type='fontname' required='false' />
+                <Property group='Button' name='fontsize' label='Font Size' type='int' required='false' />
+                <Property group='Button' name='fontcolor' label='Font Color' type='color' required='false' />
+                <Property group='Button' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+                <Property group='Customization' name='normal_image' label='Normal Image' type='resource/image' required='false' />
+                <Property group='Customization' name='pressed_image' label='Pressed Image' type='resource/image' required='false' />
+                <Property group='Customization' name='pressed_text' label='Pressed Label' type='string' required='false' />
+                <Property group='Customization' name='pressed_fontcolor' label='Pressed Font Color' type='color' required='false' />
+                <Property group='General' name='custom-write-uri' label='Custom URI' type='string' required='false' />
+                <!--
+                <Property name='pressed_face_color' label='Pressed Color' type='color' required='false' />
+                -->
+        </Cell>
+        <Cell type='knobcontrol'>
+                <Property group='Data' name='property' label='Point Name' type='property' type_filter='DO,AO' required='false' />
+                <Property group='Data' name='min_input' label='Min Value' type='text' required='false' />
+                <Property group='Data' name='max_input' label='Max Value' type='text' required='false' />
+                <Property group='Knob' name='inner_color' label='Knob Color' type='color' required='false' />
+                <Property group='Knob' name='scale' label='% Size' type='percentage' required='false' />
+                <Property group='Knob' name='min_angle' label='Min Angle' type='text' required='false' />
+                <Property group='Knob' name='max_angle' label='Max Angle' type='text' required='false' />
+                <Property group='Knob' name='mark_color' label='Mark Color' type='color' required='false' />
+                <Property group='Plate' name='outer_color' label='Plate Color' type='color' required='false' />
+                <Property group='Plate' name='tick_count' label='Ticks' type='int' required='false' />
+                <Property group='Plate' name='tick_color' label='Tick Color' type='color' required='false' />
+
+                <Property group='Customization' name='dial_image' label='Knob Image' type='resource/image' required='false' />
+                <Property group='Customization' name='back_image' label='Plate Image' type='resource/image' required='false' />
+                <Property group='General' name='custom-write-uri' label='Custom URI' type='string' required='false' />
+                <!--
+                <Property name='knob_style' label='knob Style' required='false' type='textchoice' choices='Style1,Style2'/>
+                <Style type='Knob Style' label='Knob Style' />
+                -->
+        </Cell>
+        <Cell type='analogdial'>
+                <Property group='Data' name='property' label='Point Name' type='property' type_filter='DI,DO,AI,AO' required='false' />
+                <Property group='Data' name='min_input' label='Min Input' type='text' required='false' />
+                <Property group='Data' name='max_input' label='Max Input' type='text' required='false' />
+                <Property group='Data' name='min_angle' label='Min Angle' type='text' required='false' />
+                <Property group='Data' name='max_angle' label='Max Angle' type='text' required='false' />
+                <Property group='Data' name='low_level' label='Low Level %' type='int' />
+                <Property group='Data' name='high_level' label='High Level %' type='int' />
+
+                <Property group='Indicator' name='inner_color' label='Indicator Color' type='color' required='false' />
+
+                <Property group='Plate' name='outer_color' label='Inner Plate Color' type='color' required='false' />
+                <Property group='Plate' name='inner_rim_color' label='Outer Plate Color' type='color' required='false' />
+                <Property group='Plate' name='outer_rim_color' label='Rim Color' type='color' required='false' />
+                <Property group='Plate' name='tick_count' label='Ticks' type='int' required='false' />
+                <Property group='Plate' name='tick_color' label='Tick Color' type='color' required='false' />
+                <Property group='Plate' name='scale' label='% Size' type='int' required='false' />
+
+
+                <Property group='Override' name='analog.underflow.inner_color' label='Low Indicator Color' type='color' required='false' />
+                <Property group='Override' name='analog.overflow.inner_color' label='High Indicator Color' type='color' required='false' />
+
+                <Property group='Customization' name='dial_image' label='Indicator Image' type='resource/image' required='false' />
+                <Property group='Customization' name='analog.overflow.dial_image' label='High Indicator Image' type='resource/image' required='false' />
+                <Property group='Customization' name='analog.underflow.dial_image' label='Low Indicator Image' type='resource/image' required='false' />
+                <Property group='Customization' name='back_image' label='Plate Image' type='resource/image' required='false' />
+
+		<!--
+                <Property name='mark_color' label='Mark Color' type='color' required='false' />
+                <Property name='knob_style' label='knob Style' required='false' type='textchoice' choices='Style1,Style2'/>
+                <Style type='Knob Style' label='Knob Style' />
+		-->
+		<!--
+                <Property name='analog.underflow.back_image' label='Underflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.underflow.outer_color' label='Underflow Back Color' type='color' required='false' />
+                <Property name='analog.overflow.back_image' label='Overflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.overflow.outer_color' label='Overflow Back Color' type='color' required='false' />
+		-->
+        </Cell>
+        <Cell type='analogslider,analogvslider'>
+                <Property name='property' label='Property' type='property' required='false' type_filter='' />
+                <Property name='min_input' label='Min Input' type='text' required='false' />
+                <Property name='max_input' label='Max Input' type='text' required='false' />
+                <Property name='back_image' label='Back Image' type='resource/image' required='false' />
+                <Property name='thumb_image' label='Thumb Image' type='resource/image' required='false' />
+                <Property name='thumb_thickness' label='Thumb Thickness' type='int' required='false' />
+                <Property name='back_color' label='Back Color' type='color' required='false' />
+                <Property name='thumb_color' label='Thumb Color' type='color' required='false' />
+                <Property name='tick_count' label='Ticks' type='int' required='false' />
+                <Property name='top_margin' label='Vertical Margin' type='int' required='false' />
+                <Property name='left_margin' label='Horizontal Margin' type='int' required='false' />
+                <Property name='tick_color' label='Tick Color' type='color' required='false' />
+                <Property name='low_level' label='Low Level' type='int' />
+                <Property name='high_level' label='High Level' type='int' />
+                <Style type='Thumb Style' label='Thumb Style' />
+                <Property name='analog.underflow.back_image' label='Underflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.underflow.thumb_image' label='Underflow Thumb Image' type='resource/image' required='false' />
+                <Property name='analog.underflow.back_color' label='Underflow Back Color' type='color' required='false' />
+                <Property name='analog.underflow.thumb_color' label='Underflow Thumb Color' type='color' required='false' />
+                <Property name='analog.overflow.back_image' label='Overflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.overflow.thumb_image' label='Overflow Thumb Image' type='resource/image' required='false' />
+                <Property name='analog.overflow.back_color' label='Overflow Back Color' type='color' required='false' />
+                <Property name='analog.overflow.thumb_color' label='Overflow Thumb Color' type='color' required='false' />
+        </Cell>
+	<Cell type='analogwedge'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_property='DI,DO,AI,AO' />
+                <Property group='Data' name='min_input' label='Min Input' type='text' required='false' />
+                <Property group='Data' name='max_input' label='Max Input' type='text' required='false' />
+                <Property group='Data' name='min_angle' label='Min Angle' type='text' required='false' />
+                <Property group='Data' name='max_angle' label='Max Angle' type='text' required='false' />
+                <Property group='Data' name='low_level' label='Low Level %' type='percentage' />
+                <Property group='Data' name='high_level' label='High Level %' type='percentage' />
+                <Property group='Shape' name='fill_color' label='Fill Color' type='color' required='false' />
+                <Property group='Shape' name='range_color' label='Range Color' type='color' required='false' />
+                <Property group='Shape' name='background_color' label='Background Color' type='color' required='false' />
+                <Property group='Border' name='border_thickness' label='Border Thickness' type='int' required='false' />
+                <Property group='Border' name='border_color' label='Border Color' type='color' required='false' />
+                <Property group='Override' name='analog.overflow.fill_color' label='High Fill Color' type='color' required='false' />
+                <Property group='Override' name='analog.underflow.fill_color' label='Low Fill Color' type='color' required='false' />
+
+                <Property group='Customization' name='fill_image' label='Normal Fill Image' type='resource/image' required='false' />
+                <Property group='Customization' name='range_image' label='Normal Range Image' type='resource/image' required='false' />
+                <Property group='Customization' name='analog.underflow.fill_image' label='Low Fill Image' type='resource/image' required='false' />
+                <Property group='Customization' name='analog.overflow.fill_image' label='High Fill Image' type='resource/image' required='false' />
+                <Property group='Customization' name='background_image' label='Background Image' type='resource/image' required='false' />
+		<!--
+                <Property name='analog.underflow.background_image' label='Underflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.underflow.background_color' label='Underflow Back Color' type='color' required='false' />
+                <Property name='analog.overflow.background_image' label='Overflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.overflow.background_color' label='Overflow Back Color' type='color' required='false' />
+		-->
+
+
+	</Cell>
+	<Cell type='analogfill'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_property='DI,DO,AI,AO' />
+                <Property group='Data' name='min_input' label='Min Input' type='text' required='false' />
+                <Property group='Data' name='max_input' label='Max Input' type='text' required='false' />
+                <Property group='Data' name='low_level' label='Low Level %' type='percentage' />
+                <Property group='Data' name='high_level' label='High Level %' type='percentage' />
+                <Property group='Shape' name='fill_color' label='Fill Color' type='color' required='false' />
+                <Style    group='Shape' type='Fill Direction' label='Fill Direction' />
+                <Property group='Shape' name='background_color' label='Background Color' type='color' required='false' />
+                <Property group='Border' name='border_thickness' label='Border Thickness' type='int' required='false' />
+                <Property group='Border' name='border_color' label='Border Color' type='color' required='false' />
+                <Property group='Override' name='analog.overflow.fill_color' label='High Fill Color' type='color' required='false' />
+                <Property group='Override' name='analog.underflow.fill_color' label='Low Fill Color' type='color' required='false' />
+
+                <!--<Property group='Customization' name='fill_image' label='Normal Fill Image' type='resource/image' required='false' />
+                <Property group='Customization' name='analog.underflow.fill_image' label='Low Fill Image' type='resource/image' required='false' />
+                <Property group='Customization' name='analog.overflow.fill_image' label='High Fill Image' type='resource/image' required='false' />
+                <Property group='Customization' name='background_image' label='Background Image' type='resource/image' required='false' />-->
+		<!--
+                <Property name='analog.underflow.background_image' label='Underflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.underflow.background_color' label='Underflow Back Color' type='color' required='false' />
+                <Property name='analog.overflow.background_image' label='Overflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.overflow.background_color' label='Overflow Back Color' type='color' required='false' />
+		-->
+
+
+	</Cell>
+	<Cell type='analogfillslider'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_filter='DI,DO,AI,AO' />
+                <Property group='Data' name='min_input' label='Min Input' type='text' required='false' />
+                <Property group='Data' name='max_input' label='Max Input' type='text' required='false' />
+                <Property group='Data' name='low_level' label='Low Level %' type='percentage' />
+                <Property group='Data' name='high_level' label='High Level %' type='percentage' />
+                <Property group='Shape' name='fill_color' label='Thumb Color' type='color' required='false' />
+                <Property group='Shape' name='fill_thickness' label='Thumb Thickness' type='int' required='false' />
+                <Style    group='Shape' type='Fill Direction' label='Thumb Direction' />
+                <Property group='Shape' name='background_color' label='Background Color' type='color' required='false' />
+                <Property group='Border' name='border_thickness' label='Border Thickness' type='int' required='false' />
+                <Property group='Border' name='border_color' label='Border Color' type='color' required='false' />
+                <Property group='Override' name='analog.overflow.fill_color' label='High Thumb Color' type='color' required='false' />
+                <Property group='Override' name='analog.underflow.fill_color' label='Low Thumb Color' type='color' required='false' />
+
+                <Property group='Customization' name='fill_image' label='Normal Thumb Image' type='resource/image' required='false' />
+                <Property group='Customization' name='analog.underflow.fill_image' label='Low Thumb Image' type='resource/image' required='false' />
+                <Property group='Customization' name='analog.overflow.fill_image' label='High Thumb Image' type='resource/image' required='false' />
+                <Property group='Customization' name='background_image' label='Background Image' type='resource/image' required='false' />
+		<!--
+                <Property name='analog.underflow.background_image' label='Underflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.underflow.background_color' label='Underflow Back Color' type='color' required='false' />
+                <Property name='analog.overflow.background_image' label='Overflow Back Image' type='resource/image' required='false' />
+                <Property name='analog.overflow.background_color' label='Overflow Back Color' type='color' required='false' />
+		-->
+
+
+	</Cell>
+        <Cell type='slidercontrol'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_property='AO,DO' />
+                <Property group='Data' name='min_input' label='Left Value' type='text' required='false' />
+                <Property group='Data' name='max_input' label='Right Value' type='text' required='false' />
+                <Style    group='Thumb' type='Thumb Style' label='Thumb Style' />
+                <Property group='Thumb' name='thumb_color' label='Thumb Color' type='color' required='false' />
+                <Property group='Thumb' name='thumb_thickness' label='Thumb Thickness' type='int' required='false' />
+                <Property group='Plate' name='back_color' label='Plate Color' type='color' required='false' />
+                <Property group='Plate' name='tick_count' label='Ticks' type='int' required='false' />
+                <Property group='Plate' name='tick_color' label='Tick Color' type='color' required='false' />
+                <Property group='Plate' name='top_margin' label='Vertical Margin' type='int' required='false' />
+                <Property group='Plate' name='left_margin' label='Horizontal Margin' type='int' required='false' />
+                <Property group='Customization' name='back_image' label='Plate Image' type='resource/image' required='false' />
+                <Property group='Customization' name='thumb_image' label='Thumb Image' type='resource/image' required='false' />
+        </Cell>
+        <Cell type='verticalslidercontrol'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_property='AO,DO' />
+                <Property group='Data' name='min_input' label='Top Value' type='text' required='false' />
+                <Property group='Data' name='max_input' label='Bottom Value' type='text' required='false' />
+                <Style    group='Thumb' type='Thumb Style' label='Thumb Style' />
+                <Property group='Thumb' name='thumb_color' label='Thumb Color' type='color' required='false' />
+                <Property group='Thumb' name='thumb_thickness' label='Thumb Thickness' type='int' required='false' />
+                <Property group='Plate' name='back_color' label='Plate Color' type='color' required='false' />
+                <Property group='Plate' name='tick_count' label='Ticks' type='int' required='false' />
+                <Property group='Plate' name='tick_color' label='Tick Color' type='color' required='false' />
+                <Property group='Plate' name='top_margin' label='Vertical Margin' type='int' required='false' />
+                <Property group='Plate' name='left_margin' label='Horizontal Margin' type='int' required='false' />
+                <Property group='Customization' name='back_image' label='Plate Image' type='resource/image' required='false' />
+                <Property group='Customization' name='thumb_image' label='Thumb Image' type='resource/image' required='false' />
+        </Cell>
+
+	<!--
+        <Cell type='text'>
+                <Property name='property' label='Property' type='property' required='false' />
+                <Property name='text' label='Text' type='string' required='false' />
+                <Property name='nodatatext' label='No-Data Text' type='string' required='false' />
+                <Property name='fontfamily' label='Font' type='fontname' required='false' />
+                <Property name='fontsize' label='Font Size' type='int' required='false' />
+                <Property name='fontcolor' label='Font Color' type='color' required='false' />
+        </Cell>
+	-->
+        <Cell type='analogtext'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' type_property='AI,AO,DI,DO' />
+                <Property group='Data' name='rounding' label='Round Off' type='int' required='false' />
+                <Property group='Data' name='min_input' label='Min Input' type='int' required='false' />
+                <Property group='Data' name='max_input' label='Max Input' type='int' required='false' />
+                <Property group='Data' name='min_output' label='Min Display' type='int' required='false' />
+                <Property group='Data' name='max_output' label='Max Display' type='int' required='false' />
+                <Property group='Data' name='nodatatext' label='No-Data Text' type='string' required='false' />
+                <Property group='Data' name='has_units' label='Enable Units' type='boolean' required='false' />
+                <Property group='Data' name='units' label='Units Override' type='string' required='false' />
+                <Property group='Data' name='change_page' label='Switch Page' type='string' required='false' />
+                <Property group='Text' name='fontfamily' label='Font' type='fontname' required='false' />
+                <Property group='Text' name='fontsize' label='Font Size' type='int' required='false' />
+                <Property group='Text' name='margin' label='Margin' type='int' required='false' />
+                <Property group='Text' name='fontcolor' label='Font Color' type='color' required='false' />
+                <Property group='Text' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+                <Property group='Text' name='textalign' label='Text Alignment' type='textchoice' choices='Left,Right,Center' required='false' />
+                <Property group='Text' name='back_color' label='Background Color' type='color' required='false' />
+                <Property group='Text' name='has_border' label='Enable Frame' type='boolean' required='false' />
+                <Property group='Overflow' name='overflow_text' label='Overflow Text' type='text' required='false' />
+                <Property group='Overflow' name='analog.overflow.fontcolor' label='Overflow Font Color' type='color' required='false' />
+                <Property group='Overflow' name='analog.overflow.can_blink' label='Enable Blinking' type='boolean' required='false' />
+                <Property group='Underflow' name='underflow_text' label='Underflow Text' type='text' required='false' />
+                <Property group='Underflow' name='analog.underflow.fontcolor' label='Underflow Font Color' type='color' required='false' />
+                <Property group='Underflow' name='analog.underflow.can_blink' label='Enable Blinking' type='boolean' required='false' />
+        </Cell>
+        <Cell type='digitaltext'>
+            <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+            <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                <StateProperties>
+                    <Property name='text' label='Text' type='string' required='false' />
+                    <Property name='fontcolor' label='Font Color' type='color' required='false' />
+                    <Property name='can_blink' label='Enable Blinking' type='boolean' required='false' />
+                </StateProperties>
+            </Property>
+            <Property group='Data' name='has_units' label='Enable Units' type='boolean' required='false' />
+            <Property group='Data' name='units' label='Units' type='string' required='false' />
+            <Property group='Data' name='change_page' label='Switch Page' type='string' required='false' />
+
+            <!--
+            <Property name='text' label='Text' type='string' required='false' />
+            -->
+            <Property group='Text' name='text' label='Default Text' type='string' required='false' />
+            <Property group='Text' name='fontfamily' label='Font' type='fontname' required='false' />
+            <Property group='Text' name='fontsize' label='Font Size' type='int' required='false' />
+            <Property group='Text' name='margin' label='Margin' type='int' required='false' />
+            <Property group='Text' name='fontcolor' label='Font Color' type='color' required='false' />
+            <Property group='Text' name='textalign' label='Text Alignment' type='textchoice' choices='Left,Right,Center' required='false' />
+            <Property group='Text' name='fontstyle' label='Font Style' type='fontstyle' required='false' />
+
+            <Property group='Text' name='back_color' label='Background Color' type='color' required='false' />
+            <Property group='Text' name='has_border' label='Enable Frame' type='boolean' required='false' />
+
+        </Cell>
+        <Cell type='digitalimage'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+                <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                    <StateProperties>
+                        <Property name='default_image' label='Image' type='resource/image' required='true' />
+                        <Property name='can_blink' label='Enable Blinking' type='boolean' required='false' />
+                    </StateProperties>
+                </Property>
+                <Property group='Data' name='change_page' label='Switch Page' type='string' required='false' />
+                <Property group='Data' name='ke_data' label='KE Data Page' type='string' required='false' />
+		<Property group='Image' name='default_image' label='Default Image' type='resource/image' required='true' />
+                <Property group='Image' name='fill' label='Enable Stretching' type='boolean' required='false' />
+                <Property group='Image' name='opacity' label='Opacity' type='percentage' required='false' />
+        </Cell>
+        <Cell type='digitalanimation'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+                <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                    <StateProperties>
+                        <Property name='speed' label='Playback Speed (×)' type='double' />
+                        <Property name='stop_frame' label='Stop Frame' type='int' />
+                    </StateProperties>
+                </Property>
+                <Property group='Data' name='change_page' label='Switch Page' type='string' required='false' />
+                <Property group='Image' name='default_image' label='Default Image' type='resource/animation' required='true' />
+                <Property group='Image' name='fill' label='Enable Stretching' type='boolean' required='false' />
+                <Property group='Image' name='opacity' label='Opacity' type='percentage' required='false' />
+                <Property group='Image' name='speed' label='Playback Speed (×)' type='double' />
+                <Property group='Image' name='stop_frame' label='Stop Frame'  type='animation_frame' animation_property='default_image' />
+
+        </Cell>
+        <!--
+        <Cell type='label'>
+                <Property name='property' label='Property' type='property' required='false' />
+                <Property name='text' label='Text' type='string' required='false' />
+                <Property name='nodatatext' label='No-Data Text' type='string' required='false' />
+                <Property name='fontfamily' label='Font' type='fontname' required='false' />
+                <Style type='Font Style' label='Font Style'  />
+		<Property name='back_color' label='Back Color' type='color' required='false' />
+
+        </Cell>
+        -->
+        <Cell type='rotor'>
+                <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+                <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                    <StateProperties>
+                        <Property name='rotation_time' label='Speed' type='int' />
+                    </StateProperties>
+                </Property>
+                <Property group='Blades' name='blades' label='Blades' type='int' required='false' />
+                <Property group='Blades' name='blade_color1' label='Blade Color 1' type='color' required='false' />
+                <Property group='Blades' name='blade_color2' label='Blade Color 2' type='color' required='false' />
+                <Property group='Blades' name='rotation_time' label='Default Speed' type='int' required='false' />
+                <Property group='Blades' name='radius_percentage' label='Radius %' type='percentage' required='false' />
+                <Property group='Plate' name='back_color' label='Plate Color' type='color' required='false' />
+                <Property group='Plate' name='opacity' label='Opacity' type='percentage' required='false' />
+                <Property group='Customization' name='blade_image' label='Blade Image' type='resource/image' required='false' />
+                <Property group='Customization' name='back_image' label='Plate Image' type='resource/image' required='false' />
+        </Cell>
+        <Cell type='multistaterectangle'>
+            <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+            <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                <StateProperties>
+                    <Property name='color1' label='Color 1' type='color' />
+                    <Property name='color2' label='Color 2' type='color' />
+                    <Property name='can_blink' label='Enable Blinking' type='boolean' required='false' />
+                    <Property name='border_color' label='Border Color' type='color' required='false' />
+                    <Property name='border_thickness' label='Border Thickness' type='int' required='false' />
+                </StateProperties>
+            </Property>
+            <Property group='Shape' name='corner_radius' label='Corner Radius' type='double' />
+	    <Property group='Shape' name='color1' label='Color 1' type='color' />
+	    <Property group='Shape' name='color2' label='Color 2' type='color' />
+            <Property group='Shape' name='opacity' label='Opacity' type='percentage' required='false' />
+            <Style    group='Color Variation' type='Color Style' label='Color Style' />
+            <Property group='Color Variation' name='angle' label='Angle' type='int' />
+            <Property group='Color Variation' name='border_color' label='Border Color' type='color' required='false' />
+            <Property group='Color Variation' name='border_thickness' label='Border Thickness' type='int' required='false' />
+        
+            <Property group='Shadow' name='shadow_enabled' label='Enable Box Shadow' type='boolean' required='false' />
+            <Property group='Shadow' name='shadow_color' label='Shadow Color' type='color' required='false' />
+            <Property group='Shadow' name='shadow_blur' label='Shadow Blur' type='int' required='false' />
+            <Property group='Shadow' name='shadow_x' label='Shadow X Offset' type='int' required='false' />
+            <Property group='Shadow' name='shadow_y' label='Shadow Y Offset' type='int' required='false' />
+</Cell>
+        <Cell type='rectangleframe'>
+            <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+            <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                <StateProperties>
+                    <Property name='border_color' label='Line Color' type='color' required='false' />
+                    <Property name='can_blink' label='Enable Blinking' type='boolean' default='false' />
+                </StateProperties>
+            </Property>
+            <Property group='Shape' name='corner_radius' label='Corner Radius' type='double' />
+            <Property group='Shape' name='border_thickness' label='Line Thickness' type='int' required='false' />
+            <Property group='Shape' name='border_color' label='Line Color' type='color' required='false' />
+            <Property group='Shape' name='opacity' label='Opacity' type='percentage' required='false' />
+        </Cell>
+        <Cell type='multistateellipse'>
+            <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+            <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                <StateProperties>
+                    <Property name='color1' label='Color 1' type='color' />
+                    <Property name='color2' label='Color 2' type='color' />
+                    <Property name='can_blink' label='Enable Blinking' type='boolean' required='false' />
+                    <Property name='border_color' label='Border Color' type='color' required='false' />
+                    <Property name='border_thickness' label='Border Thickness' type='int' required='false' />
+                </StateProperties>
+            </Property>
+	    <Property group='Shape' name='color1' label='Color 1' type='color' />
+	    <Property group='Shape' name='color2' label='Color 2' type='color' />
+	    <Property group='Shape' name='opacity' label='Opacity' type='percentage' required='false' />
+	    <Style    group='Color Variation' type='Color Style' label='Color Style' />
+	    <Property group='Color Variation' name='angle' label='Angle' type='int' />
+        <Property group='Color Variation' name='border_color' label='Border Color' type='color' required='false' />
+        <Property group='Color Variation' name='border_thickness' label='Border Thickness' type='int' required='false' />
+        
+            <Property group='Shadow' name='shadow_enabled' label='Enable Box Shadow' type='boolean' required='false' />
+            <Property group='Shadow' name='shadow_color' label='Shadow Color' type='color' required='false' />
+            <Property group='Shadow' name='shadow_blur' label='Shadow Blur' type='int' required='false' />
+            <Property group='Shadow' name='shadow_x' label='Shadow X Offset' type='int' required='false' />
+            <Property group='Shadow' name='shadow_y' label='Shadow Y Offset' type='int' required='false' />
+</Cell>
+        <Cell type='ellipseframe'>
+            <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+            <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                <StateProperties>
+                    <Property name='border_color' label='Line Color' type='color' required='false' />
+                    <Property name='can_blink' label='Enable Blinking' type='boolean' default='false' />
+                </StateProperties>
+            </Property>
+            <Property group='Shape' name='border_thickness' label='Line Thickness' type='int' required='false' />
+            <Property group='Shape' name='border_color' label='Line Color' type='color' required='false' />
+            <Property group='Shape' name='opacity' label='Opacity' type='percentage' required='false' />
+        </Cell>
+        <Cell type='multistatetriangle'>
+            <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+            <Property group='Data' name='digitaltransform' label='State/Overrides' type='digitaltransform' required='false' >
+                <StateProperties>
+                    <Property name='color1' label='Color 1' type='color' />
+                    <Property name='color2' label='Color 2' type='color' />
+                    <Property name='can_blink' label='Enable Blinking' type='boolean' required='false' />
+                </StateProperties>
+            </Property>
+            <Property group='Shape' name='rotation_angle' label='Rotation Angle' type='int' />
+	    <Property group='Shape' name='color1' label='Color 1' type='color' />
+	    <Property group='Shape' name='color2' label='Color 2' type='color' />
+            <Property group='Shape' name='opacity' label='Opacity' type='percentage' required='false' />
+            <Style group='Color Variation' type='Color Style' label='Color Style' />
+            <Property group='Color Variation' name='angle' label='Angle' type='int' />
+        
+            <Property group='Shadow' name='shadow_enabled' label='Enable Box Shadow' type='boolean' required='false' />
+            <Property group='Shadow' name='shadow_color' label='Shadow Color' type='color' required='false' />
+            <Property group='Shadow' name='shadow_blur' label='Shadow Blur' type='int' required='false' />
+            <Property group='Shadow' name='shadow_x' label='Shadow X Offset' type='int' required='false' />
+            <Property group='Shadow' name='shadow_y' label='Shadow Y Offset' type='int' required='false' />
+</Cell>
+        <Cell type='polygonframe'>
+            <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+            <Property group='Data' name='digitaltransform' label='State/Color' type='digitaltransform' required='false' >
+                <StateProperties>
+                    <Property name='border_color' label='Line Color' type='color' required='false' />
+                    <Property name='can_blink' label='Enable Blinking' type='boolean' default='false' />
+                </StateProperties>
+            </Property>
+            <Property group='Data' name='change_page' label='Switch Page' type='string' required='false' />
+            <Property group='Shape' name='opacity' label='Opacity' type='percentage' required='false' />
+            <Property group='Shape' name='border_thickness' label='Line Thickness' type='int' required='false' />
+            <Property group='Shape' name='border_color' label='Line Color' type='color' required='false' />
+        </Cell>
+        <Cell type='triangleframe'>
+            <Property group='Data' name='property' label='Point Name' type='property' required='false' />
+            <Property group='Data' name='digitaltransform' label='State/Color' type='digitaltransform' required='false' >
+                <StateProperties>
+                    <Property name='border_color' label='Line Color' type='color' required='false' />
+                    <Property name='can_blink' label='Enable Blinking' type='boolean' default='false' />
+                </StateProperties>
+            </Property>
+            <Property group='Shape' name='rotation_angle' label='Rotation Angle' type='int' />
+            <Property group='Shape' name='opacity' label='Opacity' type='percentage' required='false' />
+            <Property group='Shape' name='border_thickness' label='Line Thickness' type='int' required='false' />
+            <Property group='Shape' name='border_color' label='Line Color' type='color' required='false' />
+        </Cell>
+	<CellNames>
+	    <CellName internal='textlabel' external='Text Value' />
+	    <CellName internal='analogdial' external='Turn Display' />
+	    <CellName internal='analogfillslider' external='Slide Indicator' />
+	    <CellName internal='analogfill' external='Fill Indicator' />
+	    <CellName internal='analogtext' external='Analog Value' />
+	    <CellName internal='rotor' external='Rotor' />
+	    <CellName internal='analogwedge' external='Analog Wedge' />
+	    <CellName internal='digitalimage' external='Image Switch' />
+	    <CellName internal='digitalanimation' external='Animation' />
+	    <CellName internal='multistatetriangle' external='Color Triangle' />
+	    <CellName internal='multistaterectangle' external='Color Rectangle' />
+	    <CellName internal='multistateellipse' external='Color Ellipse' />
+	    <CellName internal='triangleframe' external='Triangle Frame' />
+	    <CellName internal='rectangleframe' external='Rectangle Frame' />
+	    <CellName internal='ellipseframe' external='Ellipse Frame' />
+	    <CellName internal='digitaltext' external='State Text' />
+	    <CellName internal='valuecommand' external='Value Input' />
+	    <CellName internal='knobcontrol' external='Knob' />
+	    <CellName internal='verticalslidercontrol' external='V-Slider' />
+	    <CellName internal='slidercontrol' external='H-Slider' />
+	    <CellName internal='togglebutton' external='Toggle Button' />
+	    <CellName internal='circularcommandbutton' external='Circular Button' />
+	    <CellName internal='commandbutton' external='Push Button' />
+	    <CellName internal='navigationbutton' external='Navigation Button' />
+	    <CellName internal='incrementcommandbutton' external='Increment Button' />
+	    <CellName internal='image' external='Image' />
+	    <CellName internal='digitalanimation' external='Animation' />
+	    <CellName internal='selectioncommand' external='Selection' />
+	    <CellName internal='barchart' external='Bar Chart' />
+	    <CellName internal='linechart' external='Line Chart' />
+	    <CellName internal='areachart' external='Area Chart' />
+	    <CellName internal='piechart' external='Pie Chart' />
+	    <CellName internal='polygonframe' external='Polygon Frame' />
+	    <CellName internal='polygon' external='Color Polygon' />
+	</CellNames>
+</CellConfig>
+</script>
 <script type="text/xml" id="x-sty"><Styles>
     <StyleDefinition type='label,analogtext' name='Font Style'>
         <Property name='fontcolor' value='#000000' />
@@ -150,7 +916,14 @@
     </StyleDefinition>
 </Styles>
 </script>
-<script type="text/xml" id="x-ver"><version id='1.79'>
+<script type="text/xml" id="x-ver"><version id='1.83'>
+<description id='1.83c' date='2026-12-19'>Table: Table tab no longer has Select table / Header style. Toolbox Table asks for Rows and Columns before it is created. New tables have a 1 px gap between cells (Properties > Table > Cell Gap changes it) and no cell border by default. Border Style None now leaves no line at all (border colour follows the fill, cells overlap 1 px so no dark seam shows).</description>
+<description id='1.83b' date='2026-12-19'>Table border lines (Left / Top / Right / Bottom) now stay inside their cell: no overhang past the table edge, Left / Right thickness = line width, Top / Bottom thickness = line height.</description>
+<description id='1.83a' date='2026-12-19'>Table: Replace type > Value Input now sets the button width to 30.</description>
+<description id='1.83' date='2026-12-19'>Table: click the table (Select mode) and the Properties panel now shows Header and Body groups for the whole table - Header Background, Font Color / Size / Bold / Alignment, Corner Radius, and for Body also Color 1 / Color 2 / Color Style / Gradient Angle / Opacity / Striped Rows + Stripe Color. Border Style (None, All, Left, Top, Right, Bottom) with Border Color and Border Thickness (1 px and up) for Header and Body separately: All uses the Color Rectangle border, Left / Top / Right / Bottom add a thin Color Rectangle (_bl / _bt / _br / _bb) of that colour and thickness to every cell. The border lines move, resize, insert and delete with the table.</description>
+<description id='1.82' date='2026-12-19'>Table: body cells now start with the text "Text", centered (new rows / columns too). Table: the WHOLE table can now be resized - 8 round handles around the table (Select mode and Edit mode, and the group handles when all cells are selected) scale every column and row together, merged cells and content-cell insets follow, Shift keeps the proportions, one Undo step. Table Edit mode: Shift + click (or Ctrl + click) adds / removes exactly the clicked cell to the selection (no more same-type range); Shift + arrows still selects a range. Alignment: Arrange > Align and Table cells > Align now work on table cells - Left / Center / Right set the text alignment and place the content cell inside its own cell, Top / Middle / Bottom place the content cell vertically (new buttons in the Table cells tab); the grid never moves.</description>
+<description id='1.81' date='2026-12-19'>Table Edit mode: Shift + arrow keys (or Shift + click) select several cells of the same kind (same type, content or Color Rectangle) and the Properties panel edits them all together; Delete removes the selected content cells, the group handles resize them together inside their rectangles. Table: the content cell above a Color Rectangle can be deleted - select cells (Select mode: click / drag / Shift = multi) or the Content cell (Edit mode) and press Delete or use Table cells > Delete content; the Color Rectangle stays (Backspace only clears the text). Replace type puts a new content cell back. Table Edit mode: when the content cell (Text Label etc. on top of the Color Rectangle) is selected, its handles resize only that cell, inside its rectangle; the Color Rectangle and the grid stay. Select the Color Rectangle to resize the column / row. The inset is kept when rows / columns are added, removed or resized. Table: Undo / Redo (Ctrl+Z / Ctrl+Y) now keeps the table in the mode you were in - the selected cell range in Select mode, or the cell you were editing in Edit mode - instead of dropping the selection. Table dragged from the Toolbox now centers the text of all its cells (header and body). Every table action (insert / delete row or column, merge, resize, move, font, fill, border, Replace type, cell text) is one Undo step.</description>
+<description id='1.80' date='2026-12-19'>Table is now a grid of real Color Rectangle + content cells. Double-click (or Enter) = Edit mode: every cell has resize handles (the neighbouring column/row follows) and the Properties panel shows the clicked cell; a click outside the table or Esc finishes. After that the table is in Select mode (click / drag to select cells, no handles) where Replace type changes the cell content to Text Label, Analog Text, State Text, Image Switch, Animation, Toggle Button, Navigation, Value Input or Selection. A drag grip moves the whole table. Open keeps tables as real cells.</description>
 <description id='1.79' date='2026-12-18'>Export JSON: the informational table note is no longer shown; a plain "Exported" message appears unless there is a real warning (missing resources, duplicate IDs, extra chart series).</description>
 <description id='1.78' date='2026-12-18'>Export JSON: the toast no longer says "missing resources were not included" for every warning. It now shows the real note (e.g. tables are exported as cells) and lists missing images only when some really are missing.</description>
 <description id='1.77' date='2026-12-18'>Open: loose Color Rectangle + Text Label cells named TableN_rRcC_rect / _lbl (older saves, native JSON, IBMS) are grouped into ONE Table again (text, fill, font colour/size/alignment, merges, borders, bound points and state colours are kept).</description>
@@ -213,7 +986,49 @@
 <description id='1.1' date='2021-08-06'>Introduce a rtpage upload to iviva server - "Upload" button in the tool bar</description>
 <description id='1.0' date='2021-08-05'>Initial version release with IBMS 2.0 App</description>
 </version></script>
-<script type="text/xml" id="x-extra"></script>
+<script type="text/xml" id="x-extra"><CellConfig>
+<Cell type='*'>
+ <Property group='Editor' name='rotation' label='Rotation (deg)' type='int' />
+ <Property group='Editor' name='editor.opacity' label='Cell Opacity' type='percentage' />
+ <Property group='Editor' name='editor.tooltip' label='Tooltip' type='string' />
+ <Property group='Editor' name='editor.visible' label='Visible' type='boolean' />
+</Cell>
+<Cell type='table'>
+ <Property group='Data' name='property' label='Point Name' type='property' />
+ <Property group='Data' name='change_page' label='Switch Page' type='string' />
+ <Property group='Cells' name='tableedit' label='Cells' type='tablestructure' />
+ <Property group='Header' name='header_row' label='Header Row' type='boolean' />
+ <Property group='Header' name='header_back' label='Header Background' type='color' />
+ <Property group='Header' name='header_fontcolor' label='Header Font Color' type='color' />
+ <Property group='Header' name='header_bold' label='Header Bold' type='boolean' />
+ <Property group='Header' name='header_fontfamily' label='Header Font' type='fontname' />
+ <Property group='Header' name='header_fontsize' label='Header Font Size' type='int' />
+ <Property group='Header' name='header_fontstyle' label='Header Font Style' type='fontstyle' />
+ <Property group='Header' name='header_textalign' label='Header Text Alignment' type='textchoice' choices='Left,Right,Center' />
+ <Property group='Header' name='header_margin' label='Header Margin' type='int' />
+ <Property group='Header' name='header_frame' label='Header Enable Frame' type='boolean' />
+ <Property group='Body' name='back_color' label='Color 1 (Background)' type='color' />
+ <Property group='Body' name='rect_color2' label='Color 2 (gradient)' type='color' />
+ <Style    group='Body' type='Color Style' label='Color Style' />
+ <Property group='Body' name='rect_angle' label='Gradient Angle' type='int' />
+ <Property group='Body' name='rect_corner_radius' label='Corner Radius' type='double' />
+ <Property group='Body' name='rect_opacity' label='Opacity' type='percentage' />
+ <Property group='Body' name='zebra' label='Striped Rows' type='boolean' />
+ <Property group='Body' name='zebra_color' label='Stripe Color' type='color' />
+ <Property group='Border' name='show_grid' label='Show Gridlines' type='boolean' />
+ <Property group='Border' name='border_color' label='Border Color' type='color' />
+ <Property group='Border' name='border_thickness' label='Border Thickness' type='int' />
+ <Property group='Text' name='fontfamily' label='Font' type='fontname' />
+ <Property group='Text' name='fontsize' label='Font Size' type='int' />
+ <Property group='Text' name='fontcolor' label='Font Color' type='color' />
+ <Property group='Text' name='fontstyle' label='Font Style' type='fontstyle' />
+ <Property group='Text' name='textalign' label='Text Alignment' type='textchoice' choices='Left,Right,Center' />
+ <Property group='Text' name='valign' label='Vertical Alignment' type='textchoice' choices='Top,Middle,Bottom' />
+ <Property group='Text' name='cell_padding' label='Cell Padding' type='int' />
+</Cell>
+<Cell type='barchart,linechart,areachart,piechart'><Property group='Data' name='series' label='Data points' type='seriesmap' /></Cell>
+<CellNames><CellName internal='table' external='Table' /></CellNames>
+</CellConfig></script>
 
 
 
@@ -327,8 +1142,8 @@
   if(x.status!==200 && x.status!==0){console.error('Failed to load '+url+' ('+x.status+')');}
   return x.responseText;
  }
- document.getElementById('x-cfg').textContent = loadSync('cellconfig.xml');
- document.getElementById('x-extra').textContent = loadSync('cellconfig-extra.xml');
+ try{ if(!document.getElementById('x-cfg').textContent.trim()) document.getElementById('x-cfg').textContent = loadSync('cellconfig.xml'); }catch(e){console.error(e)}
+ try{ if(!document.getElementById('x-extra').textContent.trim()) document.getElementById('x-extra').textContent = loadSync('cellconfig-extra.xml'); }catch(e){console.error(e)}
 })();
 </script>
 <script src="app.js"></script>
