@@ -3135,7 +3135,7 @@ function dlgTheme(){
  draw()}
 document.addEventListener('click',ev=>{if(ev.target.closest('#themebtn'))dlgTheme()});
 // ---- zoom bar, empty state, drawers ----
-document.body.insertAdjacentHTML('beforeend','<div id="zoombar"><button class="b" data-z="out" title="Zoom out (Ctrl+-)">−</button><span id="zb-pct">100%</span><button class="b" data-z="in" title="Zoom in (Ctrl++)">+</button><button class="b" data-z="100" title="Actual size (Ctrl+0)">1:1</button><button class="b" data-z="fit" title="Fit whole page (Ctrl+Shift+F)">Fit</button></div><div id="v2empty"><b>Empty page</b>Double-click a cell in the toolbox, or drag it onto the page.</div><button class="b drbtn" id="dr-tb">☰ Cells</button><button class="b drbtn" id="dr-pp">⚙ Properties</button>');
+document.body.insertAdjacentHTML('beforeend','<div id="zoombar"><button class="b" data-z="out" title="Zoom out (Ctrl+-)">−</button><span id="zb-pct">100%</span><button class="b" data-z="in" title="Zoom in (Ctrl++)">+</button><button class="b" data-z="100" title="Actual size (Ctrl+0)">1:1</button><button class="b" data-z="fit" title="Fit whole page (Ctrl+Shift+F)">Fit</button></div><div id="v2empty"><b>Empty page</b><span class="hint-d">Double-click a cell in the toolbox, or drag it onto the page.</span><span class="hint-m">Tap ☰ Cells, then tap a cell to add it.</span></div><button class="b drbtn" id="dr-tb">☰ Cells</button><button class="b drbtn" id="dr-pp">⚙ Properties</button>');
 const sc=document.getElementById('scroll');
 function zoomAt(nz,cx,cy){const r=sc.getBoundingClientRect(),ox=cx-r.left+sc.scrollLeft,oy=cy-r.top+sc.scrollTop,old=S.zoom;setZoom(nz);const f=S.zoom/old;sc.scrollLeft=ox*f-(cx-r.left);sc.scrollTop=oy*f-(cy-r.top)}
 const mid=()=>{const r=sc.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
@@ -3144,13 +3144,13 @@ sc.addEventListener('wheel',ev=>{if(!ev.ctrlKey)return;ev.preventDefault();ev.st
 const _rc=renderCanvas;renderCanvas=function(){_rc();const z=document.getElementById('zb-pct');if(z)z.textContent=Math.round(S.zoom*100)+'%';const em=document.getElementById('v2empty'),r=sc.getBoundingClientRect();em.style.display=S.els.length?'none':'block';em.style.left=r.left+'px';em.style.width=r.width+'px';em.style.top=(r.top+r.height/2-40)+'px';try{if(window.__markUnm)window.__markUnm()}catch(x){__dbg(x)}};
 document.getElementById('dr-tb').onclick=()=>{document.body.classList.toggle('show-tb');document.body.classList.remove('show-pp')};
 document.getElementById('dr-pp').onclick=()=>{document.body.classList.toggle('show-pp');document.body.classList.remove('show-tb')};
-sc.addEventListener('pointerdown',()=>document.body.classList.remove('show-tb','show-pp'),true);
+/* mobile: the bottom sheet leaves the canvas usable, so a canvas tap no longer closes it (close with the X or the dock buttons) */
 // ---- add cell at the middle of the visible canvas (double-click, or tap on touch screens) ----
 let cas=0;const addMid=t=>{const r=sc.getBoundingClientRect(),o=(cas++%8)*20;addEl(t,(sc.scrollLeft+r.width/2-20)/S.zoom+o,(sc.scrollTop+r.height/2-20)/S.zoom+o);document.body.classList.remove('show-tb')};
 const tbx=document.getElementById('tb');
 tbx.addEventListener('dblclick',ev=>{const t=ev.target.closest('.tool');if(t){ev.stopImmediatePropagation();addMid(t.dataset.t)}},true);
 tbx.addEventListener('keydown',ev=>{const t=ev.target.closest&&ev.target.closest('.tool');if(t&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();addMid(t.dataset.t)}});
-tbx.addEventListener('click',ev=>{if(!matchMedia('(pointer:coarse)').matches)return;const t=ev.target.closest('.tool');if(t)addMid(t.dataset.t)});
+tbx.addEventListener('click',ev=>{if(!(matchMedia('(pointer:coarse)').matches||innerWidth<=900))return;const t=ev.target.closest('.tool');if(t)addMid(t.dataset.t)});
 // ---- pan: Space+drag or middle mouse ----
 let space=false,pan=null;
 addEventListener('keydown',ev=>{if(ev.code=='Space'&&!ev.repeat&&!ev.target.closest('input,textarea,select,button')&&dlg.style.display!='flex'){space=true;document.body.classList.add('panning');ev.preventDefault()}});
@@ -3177,7 +3177,7 @@ const _rp2=renderPane;renderPane=function(){if(tab=='p'){const e=byUid(sel[0]);i
 // clicking a cell on the canvas always shows its Properties (and opens the drawer on small screens)
 page.addEventListener('pointerdown',ev=>{if(preview||ev.button||!ev.target.closest('.el'))return;
  if(tab!='p'){tab='p';tabs().forEach(x=>x.classList.toggle('on',x.dataset.t=='p'));renderPane()}
- if(innerWidth<=900)document.body.classList.add('show-pp')});
+ });
 // selecting from the Cell List row keeps the list open, but never leaves the user with an empty panel on canvas select
 })();
 
@@ -5534,4 +5534,64 @@ function tblAskSize(x,y){
   tblSet(key,v,done)};
  pane.addEventListener('input',ev=>onTbp(ev,false),true);pane.addEventListener('change',ev=>onTbp(ev,true),true);
  try{refresh()}catch(x){}
+})();
+
+
+/* ---- next script block ---- */
+;
+
+/* =====================================================================
+   MOBILE / TOUCH UI  (bottom dock, bottom sheets, selection bar, preview toggle)
+   All layout is done in styles.css; this block only wires the extra controls.
+   ===================================================================== */
+(function(){
+const MQ=matchMedia('(max-width:900px), (pointer:coarse) and (max-height:520px)'),B=document.body,R=document.documentElement;
+const isMob=()=>MQ.matches,G=id=>document.getElementById(id);
+B.insertAdjacentHTML('beforeend',
+ '<div id="mdock"></div>'+
+ '<div id="shead"><span class="st"></span><button class="b" id="shclose" aria-label="Close panel" title="Close">✕</button></div>'+
+ '<div id="selbar" role="toolbar" aria-label="Selection actions"><button class="b" data-m="pp" aria-label="Properties">⚙ <span>Properties</span></button><button class="b" data-m="dup" aria-label="Duplicate">⧉ <span>Duplicate</span></button><button class="b dng" data-m="del" aria-label="Delete">🗑</button><button class="b" data-m="none" aria-label="Deselect">✕</button></div>'+
+ '<button id="mprev" class="b" aria-label="Preview"></button>');
+// dock buttons: icon + label (label is hidden on very narrow phones)
+G('dr-tb').innerHTML='<span class="ic">☰</span><span class="tx">Cells</span>';
+G('dr-pp').innerHTML='<span class="ic">⚙</span><span class="tx">Properties</span>';
+// the three bottom controls live in the dock on mobile and go back to <body> on desktop
+function place(){const d=G('mdock'),m=isMob();['dr-tb','zoombar','dr-pp'].forEach(id=>{const e=G(id);if(!e)return;if(m&&e.parentElement!==d)d.appendChild(e);else if(!m&&e.parentElement===d)B.appendChild(e)})}
+place();
+const sheet=()=>B.classList.contains('show-pp')?G('pp'):B.classList.contains('show-tb')?G('tb'):null;
+const closeSheets=()=>B.classList.remove('show-tb','show-pp');
+// keep the selected cell visible above the sheet
+function reveal(){if(!isMob())return;const n=page.querySelector('.el.sel'),s=G('scroll');if(!n||!s)return;
+ const r=s.getBoundingClientRect(),q=n.getBoundingClientRect(),m=28;let dx=0,dy=0;
+ if(q.bottom>r.bottom-m)dy=q.bottom-r.bottom+m;if(q.top-dy<r.top+m)dy=q.top-r.top-m;
+ if(q.right>r.right-m)dx=q.right-r.right+m;if(q.left-dx<r.left+m)dx=q.left-r.left-m;
+ if(dx||dy)s.scrollBy({left:dx,top:dy,behavior:'smooth'})}
+function sync(){
+ const has=!!sel.length&&!preview;
+ B.classList.toggle('has-sel',has);B.classList.toggle('is-prev',!!preview);
+ const p=G('mprev');if(p){const t=preview?'✎':'▶';if(p.textContent!==t)p.textContent=t;p.title=preview?'Back to editing':'Preview';p.setAttribute('aria-label',p.title);p.classList.toggle('on',!!preview)}}
+// selection bar + preview toggle + close
+G('selbar').addEventListener('click',ev=>{const b=ev.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+ if(m=='pp'){B.classList.remove('show-tb');B.classList.add('show-pp')}else if(m=='dup')act.dup();else if(m=='del')act.del();else if(m=='none')act.none()});
+G('mprev').addEventListener('click',()=>{act.prev()});
+G('shclose').addEventListener('click',closeSheets);
+// react to every UI refresh (selection / preview changes)
+const _rf2=refresh;refresh=function(){const r=_rf2.apply(this,arguments);try{sync()}catch(e){__dbg(e)}return r};
+// when a sheet opens or closes, make sure the selected cell is still on screen
+new MutationObserver(()=>{setTimeout(reveal,260)}).observe(B,{attributes:true,attributeFilter:['class']});
+// switching to desktop width: drop the sheets
+MQ.addEventListener&&MQ.addEventListener('change',()=>{place();if(!isMob())closeSheets();sync()});
+// drag the sheet header up / down to resize the sheet
+(function(){const h=G('shead');let d=null;
+ try{const v=+localStorage.getItem('syn_sheeth');if(v>=140)R.style.setProperty('--sheeth',v+'px')}catch(_e){}
+ h.addEventListener('pointerdown',ev=>{if(ev.target.closest('button'))return;const s=sheet();d={y:ev.clientY,h:s?s.offsetHeight:300};try{h.setPointerCapture(ev.pointerId)}catch(_e){}});
+ h.addEventListener('pointermove',ev=>{if(!d)return;const mx=Math.round(innerHeight*.78),nh=Math.max(150,Math.min(mx,d.h+(d.y-ev.clientY)));R.style.setProperty('--sheeth',nh+'px')});
+ const end=()=>{if(!d)return;d=null;const s=sheet();try{if(s)localStorage.setItem('syn_sheeth',s.offsetHeight)}catch(_e){};reveal()};
+ h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)})();
+// handle size follows the zoom so touch handles stay finger-sized
+const _rc3=renderCanvas;renderCanvas=function(){const r=_rc3.apply(this,arguments);try{const z=S.zoom||1;page.style.setProperty('--hz',Math.min(4,1/z).toFixed(3));
+  page.querySelectorAll('.el.sel').forEach(n=>{const e=byUid(n.dataset.uid);if(!e)return;n.classList.toggle('nsm',e.h*z<84);n.classList.toggle('nwm',e.w*z<84)})}catch(e){__dbg(e)}return r};
+// one-time gesture hint
+setTimeout(()=>{try{if(isMob()&&!localStorage.getItem('syn_mob_hint')){localStorage.setItem('syn_mob_hint','1');toast('Drag empty space to pan · pinch to zoom · tap a cell to select')}}catch(_e){}},1200);
+try{sync();renderCanvas()}catch(e){__dbg(e)}
 })();

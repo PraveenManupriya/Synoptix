@@ -783,3 +783,152 @@ body #typebar #typesel::picker-icon{display:none}
 .cl .clhex:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
 .cl .clhex.bad{border-color:#f0616d;box-shadow:0 0 0 3px #f0616d33}
 .cl input[type=color]{width:24px;height:22px;border-radius:5px;flex:none}
+
+
+/* ---- next style block ---- */
+
+
+/* =====================================================================
+   MOBILE / TOUCH LAYOUT  (phones, small tablets, landscape phones)
+   - one-row scrolling ribbon, bottom dock, bottom-sheet Cells/Properties,
+     selection action bar, bigger touch targets, full-width dialogs
+   ===================================================================== */
+:root{--dockh:58px;--sheeth:46dvh;--headh:40px}
+#mdock,#shead,#selbar,#mprev{display:none}
+.hint-m{display:none}
+
+@media (max-width:900px),(pointer:coarse) and (max-height:520px){
+ html,body{height:100dvh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+ body{padding-bottom:calc(var(--dockh) + env(safe-area-inset-bottom));padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+ .hint-d{display:none}.hint-m{display:inline}
+
+ /* ---- header: tabs + ribbon become single horizontally-scrolling rows ---- */
+ #top{position:relative;z-index:12}
+ body #tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:4px 6px 0;gap:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ #tabs::-webkit-scrollbar,#rib::-webkit-scrollbar{display:none}
+ #tabs>*{flex:none}
+ #tabs .rt{padding:10px 15px;font-size:14px;min-height:42px}
+ #tabs .sx-brand{margin:0 6px 4px 0;padding-right:10px}
+ #tabs .sx-name{display:none}
+ body #tabs .brand{margin-left:auto;padding:0 0 4px 10px;display:flex;align-items:center;gap:6px;flex:none}
+ body #tabs .brand .b{min-height:38px;font-size:13px;padding:4px 10px;white-space:nowrap}
+ #rib{flex-wrap:nowrap;overflow-x:auto;min-height:0;padding:6px;gap:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .rg{flex:none;flex-direction:row;padding:0 8px}
+ .rg .rl{display:none}
+ .rg .ri{flex-wrap:nowrap;gap:5px}
+ #rib .b,#rib select{min-height:42px;padding:6px 13px;font-size:14px}
+ #rib .b{border-radius:9px}
+ #zl{min-width:50px}
+ #rib .cl{min-height:42px;gap:6px;padding:3px 8px;border-radius:9px}
+ #rib .cl input[type=color]{width:30px;height:30px}
+ #rib .cl .clhex{width:84px;min-height:32px;font-size:15px;padding:2px 6px}
+
+ /* ---- layout: single canvas column; sheets float over the bottom ---- */
+ #main{grid-template-columns:minmax(0,1fr)!important}
+ body.show-pp #main,body.show-tb #main{padding-bottom:calc(var(--sheeth) + var(--headh))}
+ #st{display:none}
+ #scroll{overscroll-behavior:contain}
+
+ /* ---- bottom dock: Cells | zoom | Properties (JS moves the 3 controls into #mdock) ---- */
+ #mdock{display:flex;align-items:center;justify-content:space-between;gap:6px;position:fixed;left:0;right:0;bottom:0;height:calc(var(--dockh) + env(safe-area-inset-bottom));padding:0 calc(8px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(8px + env(safe-area-inset-left));background:var(--panel);border-top:1px solid var(--line);z-index:22;box-shadow:0 -2px 12px #0000001a}
+ #mdock .drbtn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;position:static;flex:none;height:42px;min-width:44px;padding:0 12px;border-radius:11px;font-weight:600;font-size:14px;box-shadow:none}
+ .drbtn .ic{font-size:16px;line-height:1}
+ body.show-tb #dr-tb,body.show-pp #dr-pp{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+ body.has-sel:not(.show-pp) #dr-pp::after{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;margin-left:2px}
+ #mdock #zoombar{position:static;transform:none;flex:0 1 auto;height:42px;padding:2px;gap:0;border-radius:11px;box-shadow:none;min-width:0}
+ #zoombar .b{min-width:36px;min-height:36px;padding:0 6px;font-size:16px}
+ #zb-pct{min-width:44px;font-size:13px}
+ #zoombar [data-z="100"]{display:none}
+ @media (min-width:440px){#zoombar [data-z="100"]{display:inline-block}}
+ @media (max-width:359px){.drbtn .tx{display:none}}
+
+ /* ---- sheets (Cells / Properties) ---- */
+ #tb,#pp{position:fixed;left:0;right:0;top:auto;width:auto;bottom:calc(var(--dockh) + env(safe-area-inset-bottom));height:var(--sheeth);z-index:20;display:none!important;border:0;border-top:1px solid var(--line);box-shadow:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ body.show-tb #tb{display:block!important}
+ body.show-pp #pp{display:flex!important}
+ #shead{display:flex;visibility:hidden;position:fixed;left:0;right:0;bottom:calc(var(--dockh) + env(safe-area-inset-bottom) + var(--sheeth));height:var(--headh);z-index:21;align-items:center;justify-content:space-between;padding:6px 6px 0 16px;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 24px #0000002b;touch-action:none;cursor:ns-resize}
+ body.show-tb #shead,body.show-pp #shead{visibility:visible}
+ #shead::before{content:"";position:absolute;left:50%;top:6px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--mute);opacity:.45}
+ #shead .st{font-weight:700;font-size:14px;margin-top:4px}
+ #shead .st::after{content:"Cells"}body.show-pp #shead .st::after{content:"Properties"}
+ #shead .b{min-width:40px;min-height:34px;margin-top:2px;border:0;background:transparent;font-size:16px}
+
+ /* Cells sheet: search + tile grid */
+ #tbs{position:sticky;top:0;z-index:3;width:calc(100% - 16px);margin:8px;min-height:42px;padding:8px 12px;border-radius:10px}
+ #tb summary{position:static;padding:11px 12px;font-size:12px}
+ #tb details[open]{padding:0 8px 6px 1px;font-size:0}
+ #tb details[open]>summary{font-size:12px;padding-left:10px}
+ .tool{display:inline-flex!important;vertical-align:top;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;width:calc(33.333% - 7px);margin:0 0 7px 7px!important;min-height:78px;padding:9px 4px!important;border:1px solid var(--line)!important;border-radius:11px!important;font-size:12px;line-height:1.2;background:var(--bg)}
+ @media (min-width:600px){.tool{width:calc(25% - 7px)}}
+ @media (min-width:800px){.tool{width:calc(20% - 7px)}}
+ .tool i{width:36px!important;font-size:21px!important;background:transparent!important}
+ .tool:active{background:var(--accbg)}
+ .tool span{overflow-wrap:anywhere;max-width:100%}
+
+ /* Properties sheet */
+ #pp .tabs{flex:none;overflow-x:auto;scrollbar-width:none}
+ #pp .tab{min-height:44px;padding:10px 14px;white-space:nowrap;font-size:14px}
+ .objbar{flex:none;padding:6px 8px}
+ .objbar .b,.objbar input{min-height:38px}
+ #pane{padding:8px 10px calc(14px + env(safe-area-inset-bottom))!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ #pane summary{padding:13px 12px!important;font-size:13px!important;min-height:46px;display:flex;align-items:center}
+ #pane .f{grid-template-columns:minmax(88px,36%) minmax(0,1fr)!important;gap:8px!important;margin:9px 0!important;align-items:center}
+ #pane .f>label{font-size:13px!important}
+ #pane .f input[type=checkbox],#pane input[type=checkbox],#dlg input[type=checkbox]{width:22px;height:22px}
+ #pane .f input[type=color],.cl input[type=color]{min-width:40px;min-height:36px}
+ #pane button.b,#pane .b{min-height:40px}
+ #psearch{min-height:42px}
+ #pro-import-note{display:none}
+
+ /* ---- selection action bar (above the dock) ---- */
+ #selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dockh) + env(safe-area-inset-bottom) + 8px);z-index:19;gap:4px;padding:5px;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh)}
+ body.has-sel:not(.show-pp):not(.show-tb):not(.is-prev) #selbar{display:flex}
+ #selbar .b{min-height:42px;min-width:44px;padding:0 12px;border-radius:10px;font-weight:600;white-space:nowrap}
+ #selbar .dng{color:#ef4444}
+ @media (max-width:389px){#selbar span{display:none}}
+
+ /* ---- preview / edit toggle ---- */
+ #mprev{display:flex;align-items:center;justify-content:center;position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(var(--drtop,96px) + 10px);z-index:8;width:46px;height:46px;padding:0;border-radius:50%;font-size:19px;box-shadow:var(--sh);opacity:.94}
+ #mprev.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+
+ /* ---- touch-sized resize / rotate handles (scale with zoom via --hz) ---- */
+ .h{width:calc(16px*var(--hz,1))!important;height:calc(16px*var(--hz,1))!important;margin:calc(-8px*var(--hz,1)) 0 0 calc(-8px*var(--hz,1))!important;border-width:calc(2px*var(--hz,1))!important;border-radius:50%!important}
+ .h::before,.rh::before{content:"";position:absolute;inset:calc(-6px*var(--hz,1))}
+ /* small cells: hide the middle-edge handles so the cell body stays draggable (edges can still be dragged) */
+ .el.nsm .h[data-h="0,-1"],.el.nsm .h[data-h="0,1"],.el.nwm .h[data-h="-1,0"],.el.nwm .h[data-h="1,0"]{display:none!important}
+ .rh{width:calc(20px*var(--hz,1))!important;height:calc(20px*var(--hz,1))!important;margin-left:calc(-10px*var(--hz,1))!important;top:calc(-40px*var(--hz,1))!important}
+ .rl2{top:calc(-32px*var(--hz,1))!important;height:calc(31px*var(--hz,1))!important}
+ .el.sel{outline-width:calc(2px*var(--hz,1))}
+
+ /* ---- dialogs: full-width bottom sheets ---- */
+ #dlg{align-items:flex-end!important}
+ #dlg .box{width:100%!important;max-width:none!important;min-width:0!important;max-height:92dvh!important;border-radius:18px 18px 0 0!important;border-bottom:0!important;padding:18px 14px calc(16px + env(safe-area-inset-bottom))!important}
+ #dlg .acts{flex-wrap:wrap;gap:8px}
+ #dlg .acts .b,#dlg .box>.b{min-height:44px;flex:1 1 auto}
+ #dlg .sv-grid{grid-template-columns:1fr!important}
+ #dlg textarea{height:36dvh}
+ #dlg .b,#dlg select{min-height:42px}
+ #dlg input[type=text],#dlg input[type=search],#dlg input[type=number],#dlg input[type=password],#dlg select{min-height:44px!important}
+
+ /* ---- context menu / toast ---- */
+ #cm div{padding:12px 16px;min-height:44px;display:flex;align-items:center}
+ #toast{bottom:calc(var(--dockh) + env(safe-area-inset-bottom) + 66px)!important;max-width:calc(100vw - 24px);text-align:center}
+}
+
+/* iOS zooms the page when a focused field is < 16px: keep fields at 16px on touch */
+@media (pointer:coarse){
+ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),select,textarea{font-size:16px!important}
+ #pane .f input[type=text],#pane .f input[type=number],#pane .f select{min-height:40px!important}
+}
+
+/* ---- landscape phones: sheets become a side panel so the canvas keeps its height ---- */
+@media (pointer:coarse) and (max-height:520px) and (orientation:landscape){
+ :root{--dockh:50px}
+ #tabs .rt{padding:6px 14px;min-height:34px}
+ #rib .b,#rib select{min-height:36px}
+ #mdock .drbtn,#mdock #zoombar{height:38px}
+ #tb,#pp{left:auto;right:0;top:var(--drtop,80px);bottom:calc(var(--dockh) + env(safe-area-inset-bottom));height:auto;width:min(46vw,400px);border-left:1px solid var(--line)}
+ #shead{display:none!important}
+ body.show-pp #main,body.show-tb #main{padding-bottom:0;padding-right:min(46vw,400px)}
+ #mprev{width:40px;height:40px;font-size:17px}
+}
