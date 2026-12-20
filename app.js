@@ -687,7 +687,7 @@ const RIB={
  home:[['File',[['New','newc','Clear workspace (Ctrl+E)'],['Open','open','Open .rtpage / .json (Ctrl+O)'],['Save','save','Save design (Ctrl+S)'],['Export JSON','exp','Export with metadata']]],
   ['Clipboard',[['Cut','cut'],['Copy','copy','Ctrl+C'],['Paste','paste','Ctrl+V'],['Duplicate','dup','Ctrl+D'],['Delete','del','Delete']]],['History',[['↶ Undo','undo','Ctrl+Z'],['↷ Redo','redo','Ctrl+Y']]],['Select',[['Select all','all','Ctrl+A'],['Same type','sty','Select all cells of the same type (Alt+T)'],['Deselect','none','Esc']]]],
  arrange:[['Align',[['⇤ Left','al'],['↔ Center','ac'],['⇥ Right','ar'],['⤒ Top','at'],['↕ Middle','am'],['⤓ Bottom','ab']]],['Distribute',[]],['Repeat',[['⇕ Vertical','rv','Repeat selection vertically (Alt+V)'],['⇔ Horizontal','rh','Repeat selection horizontally (Alt+H)']]],['Size',[['Match W','mw'],['Match H','mh'],['Match Size','ms']]],['Order',[['To Front','front'],['To Back','back']]],['Lock',[['🔒 Lock','lk'],['🔓 Unlock','ul']]]],
- view:[['Zoom',[['−','zout','Zoom out (Ctrl+−)'],['%','zl'],['+','zin','Zoom in (Ctrl++)'],['100%','z100','Actual size (Ctrl+0)'],['Fit page','fit','Fit whole page (Ctrl+Shift+F)'],['Selection','zsel','Zoom to selection (Ctrl+Shift+E)']]],['Canvas',[['Grid','grid','Show / hide grid (Ctrl+\')'],['Snap','snap','Snap to grid (Ctrl+Shift+\')'],['🔒 Locked','hll','Highlight locked cells (Ctrl+L)'],['🗺 Map','mm','Minimap on / off (Alt+M)'],['📐 Guides','sg','Smart guides on / off (Alt+G). Hold Alt while dragging to ignore'],['▶ Preview','prev','Preview on / off (Ctrl+Enter, Esc to exit)']]],['Help',[['Shortcuts','keys','Keyboard shortcuts']]]],
+ view:[['Zoom',[['−','zout','Zoom out (Ctrl+−)'],['%','zl'],['+','zin','Zoom in (Ctrl++)'],['100%','z100','Actual size (Ctrl+0)'],['Fit page','fit','Fit whole page (Ctrl+Shift+F)'],['Selection','zsel','Zoom to selection (Ctrl+Shift+E)']]],['Canvas',[['Grid','grid','Show / hide grid (Ctrl+\')'],['Snap','snap','Snap to grid (Ctrl+Shift+\')'],['🔒 Locked','hll','Highlight locked cells (Ctrl+L)'],['🗺 Map','mm','Minimap on / off (Alt+M)'],['📐 Guides','sg','Smart guides on / off (Alt+G). Hold Alt while dragging to ignore'],['▶ Preview','prev','Preview on / off (Ctrl+Enter, Esc to exit)']]],['Help',[['Shortcuts','keys','Keyboard shortcuts'],['Version','ver','Version information and latest updates']]]],
  table:[['Font',[['B','tb','Bold'],['I','ti','Italic'],['U','tu','Underline'],['@color:tc:A','tc','Text color'],['@color:tbg:Fill','tbg','Cell fill'],['@size','tfs']]],['Align',[['⇤','tal','Left'],['↔','tac','Center'],['⇥','tar','Right']]],
   ['Rows',[['+ Above','tra'],['+ Below','trb'],['− Delete','trd']]],['Columns',[['+ Left','tcl'],['+ Right','tcr'],['− Delete','tcd']]],['Cells',[['Merge','tmg'],['Unmerge','tum'],['Clear','tcx'],['Clear fmt','tcf']]],['Data',[['Sort A→Z','tsa'],['Sort Z→A','tsz'],['Equal sizes','teq']]],['',[['✓ Done','tdone']]]]};
 const CMD={newc:()=>dlgNew(),open:()=>dlgOpen(),save:()=>dlgSave(false),exp:()=>dlgSave(true),copy:act.copy,cut:act.cut,paste:act.paste,dup:act.dup,del:act.del,undo,redo,all:act.all,none:act.none,
@@ -920,7 +920,21 @@ function dlgKeys(){const R=[
 ['Enter / F2 / typing','Edit cell'],['Ctrl+B / I / U','Bold / Italic / Underline'],
 ['Delete','Clear cells'],['Esc','Finish editing']];
  showDlg(`<h3>Keyboard shortcuts</h3><div style="max-height:70vh;overflow:auto"><table style="width:100%;border-collapse:collapse">${R.map(([k,d])=>d===''?`<tr><td colspan="2" style="padding:10px 0 3px;font-weight:700;color:var(--mute)">${k}</td></tr>`:`<tr><td style="padding:3px 12px 3px 0;white-space:nowrap"><kbd>${k}</kbd></td><td>${d}</td></tr>`).join('')}</table></div><div class="acts"><button class="b" data-x="1">Close</button></div>`)}
-function dlgAbout(){const d=parseXML('x-ver').querySelectorAll('description');showDlg(`<h3>Synoptix v${VER}</h3><p style="color:var(--mute)">Cell properties are loaded from CellConfiguration.xml and CellStyles.xml. Extra editor cell: Table.</p><div style="max-height:260px;overflow:auto">${[...d].reverse().map(x=>`<div style="padding:2px 0"><b>${x.getAttribute('id')}</b> <span style="color:var(--mute)">${x.getAttribute('date')}</span> — ${esc(x.textContent)}</div>`).join('')}</div><div class="acts"><button class="b" data-x="1">Close</button></div>`)}
+function dlgAbout(){showDlg(`<div class="sx-about">
+  <div class="sx-about-main">
+    <h3>Synoptix 2026</h3>
+    <div class="sx-about-sub">SCADA &amp; IBMS Page Designer</div>
+    <p>Create, configure and preview interactive pages with<br class="sx-about-break"> flexible cell properties, then export your designs.</p>
+    <div class="sx-about-version">Version ${VER} · Updated 20 December 2026</div>
+  </div>
+  <div class="sx-about-updates">
+    <div class="sx-about-updates-title">Latest updates</div>
+    <div><b>1.96</b> Saved colour sets are easier to choose and manage.</div>
+    <div><b>1.95</b> Improved Reflow, Loading and export reliability.</div>
+    <div><b>1.94</b> Smarter Reflow detection for related cells and tables.</div>
+  </div>
+  <div class="sx-about-foot"><button class="b" data-x="1">Close</button></div>
+</div>`)}
 addEventListener('keydown',ev=>{const t=ev.target;if(dlg.style.display=='flex'){if(ev.key=='Escape')hideDlg();return}const mod=ev.ctrlKey||ev.metaKey,fk=['s','o','e'].includes(ev.key.toLowerCase())&&mod;if(t.matches&&t.matches('input,textarea,select')&&!fk)return;if(preview&&ev.key!='Escape'&&!fk&&!(mod&&ev.key=='Enter'))return;
  if(RT.tedit&&tableKey(ev)){ev.preventDefault();return}
  const c=ev.ctrlKey||ev.metaKey,k=ev.key.toLowerCase(),s=ev.shiftKey;let h=true;
@@ -3354,6 +3368,18 @@ const end=ev=>{tp.delete(ev.pointerId);if(tp.size<2)pinch=null};addEventListener
   const arr=JSON.parse(txt.slice(txt.indexOf('['),txt.lastIndexOf(']')+1)),o={};arr.forEach(x=>x&&x.name&&(o[x.name]=x));return o}
  // ---------- UI ----------
  const css=document.createElement('style');css.textContent=`
+
+.sx-about{width:min(100%,820px);margin:0 auto;color:var(--ink);border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.sx-about-main{text-align:center;padding:36px 22px 26px}
+.sx-about-main h3{font-size:30px;line-height:1.2;margin:0 0 14px;font-weight:800;letter-spacing:-.5px}
+.sx-about-sub{font-size:15px;color:var(--mute);margin-bottom:26px}
+.sx-about-main p{font-size:15px;line-height:1.7;margin:0 0 20px}
+.sx-about-version{font-size:14px;color:var(--mute)}
+.sx-about-updates{border-top:1px solid var(--line);padding:14px 22px 10px;font-size:13px;line-height:1.55}
+.sx-about-updates-title{font-weight:700;margin-bottom:6px}
+.sx-about-updates>div:not(.sx-about-updates-title){padding:2px 0}
+.sx-about-updates b{display:inline-block;min-width:34px}
+.sx-about-foot{border-top:1px solid var(--line);padding:12px 18px;display:flex;justify-content:flex-end}
  #pvp{position:fixed;right:14px;bottom:42px;width:372px;max-height:72vh;display:none;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(2,6,23,.28);z-index:17;max-width:calc(100vw - 16px);font:12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
  #pvp.on{display:flex}#pvp *{box-sizing:border-box}
  #pvp .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:move;user-select:none;background:linear-gradient(180deg,var(--hov),var(--panel));border-bottom:1px solid var(--line)}
@@ -4629,7 +4655,7 @@ addTo('arrange','Align',[['🔑 Key cell','key','Pick the key cell the others al
 addTo('arrange','Distribute',[['H-Gap…','dhg','Distribute horizontally with an exact gap in px'],['V-Gap…','dvg','Distribute vertically with an exact gap in px']]);
 addTo('arrange','Repeat',[['▦ Grid','rgrid','Repeat as rows × columns (Alt+R)']]);
 addTo('view','Canvas',[['📏 Rulers','rul','Rulers + guides: drag from a ruler to add a guide (Alt+U)'],['↔ Measure','meas','Click two cells to measure the distance in px (Alt+D)'],['✕ Guides','clg','Remove all guides']]);
-Object.assign(CMD,{xpg:dlgExportImg,vers:dlgVersions,sllk:selectLocked,rpt:dlgReplace,key:keyPick,dhg:()=>dlgGap('h'),dvg:()=>dlgGap('v'),rgrid:dlgGrid,rul:()=>rulToggle(),meas:()=>measToggle(),clg:clearGuides,
+Object.assign(CMD,{ver:dlgAbout,xpg:dlgExportImg,vers:dlgVersions,sllk:selectLocked,rpt:dlgReplace,key:keyPick,dhg:()=>dlgGap('h'),dvg:()=>dlgGap('v'),rgrid:dlgGrid,rul:()=>rulToggle(),meas:()=>measToggle(),clg:clearGuides,
  note:()=>{const e=selEls()[0];if(!e){toast('Select a cell first');return}noteDlg(e)}});
 Object.assign(SCUT,{KeyK:()=>CMD.key(),KeyN:()=>CMD.note(),KeyR:()=>CMD.rgrid(),KeyU:()=>CMD.rul(),KeyD:()=>CMD.meas()});
 
