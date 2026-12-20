@@ -122,7 +122,7 @@ function itemMatch(L,v){const sv=String(v).trim(),nv=Number(sv);return L.findInd
 function selShown(e,L){const R=rtOf(e),pt=ptParseRaw(e.p.property)[0];if(preview){if(R.pend!==undefined){const sig=pt&&window.pvSig?window.pvSig(pt):'';if(sig===R.pbase&&R.pend>=0&&R.pend<L.length)return R.pend;R.pend=undefined}const lv=pt&&window.pvLive?window.pvLive(pt):undefined;if(lv!==undefined)return itemMatch(L,lv)}return itemSel(e,L)}
 function selApply(e){const L=itemsOf(e.p.item_list),R=rtOf(e);if(!L.length){toast('No items defined');return}const i=selShown(e,L),pt=ptParseRaw(e.p.property)[0];if(i<0){toast('Pick an item first');return}R.sel=i;R.pend=undefined;if(pt&&window.pvPush)window.pvPush(pt,L[i][itemKeys(L[i])[1]]);else toast('Map a Point Name to the Selection cell (Properties > Point Name)');renderCanvas()}
 
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
+function toast(m){const t=$('#toast');t.className=/fail|error|unable|not available|cannot|can't|invalid/i.test(String(m))?'err':'';t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200)}
 function newId(type){let n=1;const used=new Set(S.els.map(e=>e.p.id));while(used.has(type+'_'+n))n++;return type+'_'+n}
 function mkEl(type,x,y){const [w,h]=SZ[type]||[120,60],p=defaults(type);p.id=newId(type);if(type=='multistaterectangle')p.color1='#f5f5f6';if(/^(textlabel|text|label|analogtext|valuecommand|selectioncommand)$/.test(type))p.nodatatext='No Data';if(type=='digitaltext')p.digitaltransform=[{state:'',_nodata:true,text:'No Data',fontcolor:'#5E6F84'}];if(/^multistate|^polygon$/.test(type))p.digitaltransform=[{state:'',_nodata:true,color1:type=='multistaterectangle'?'#f5f5f6':'#5E6F84'}];const e={uid:'u'+uidn++,type,x:0,y:0,w,h,rot:0,locked:false,p};
  if(type=='table'){e.w=sum(p.tcols);e.h=sum(p.trows)}e.x=Math.max(0,gs(x-e.w/2));e.y=Math.max(0,gs(y-e.h/2));return e}
@@ -863,9 +863,45 @@ $('#pane').addEventListener('click',ev=>{const b=ev.target.closest('[data-act],[
 // ================= dialogs, files, keyboard =================
 const VER=(parseXML('x-ver').documentElement.getAttribute('id'))||'1.0',dlg=$('#dlg'),box=dlg.querySelector('.box');
 let _dlgOpener=null;
-const showDlg=h=>{if(dlg.style.display!='flex')_dlgOpener=document.activeElement;box.innerHTML=h;dlg.style.display='flex';dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');const t=box.querySelector('h3');if(t){t.id='dlg-title';dlg.setAttribute('aria-labelledby','dlg-title')}else dlg.removeAttribute('aria-labelledby')},
+const showDlg=h=>{if(dlg.style.display!='flex')_dlgOpener=document.activeElement;box.innerHTML=h;dlg.style.display='flex';dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');const t=box.querySelector('h3');if(t){t.id='dlg-title';dlg.setAttribute('aria-labelledby','dlg-title')}else dlg.removeAttribute('aria-labelledby');dlgPolish()},
 hideDlg=()=>{dlg.style.display='none';try{if(_dlgOpener&&_dlgOpener.isConnected&&_dlgOpener.focus)_dlgOpener.focus()}catch(_e){__dbg(_e)}_dlgOpener=null};
+/* windows can be dragged by their title; Tab stays inside the open window */
+function makeDraggable(handle,target,skip,only){
+ let sx=0,sy=0,bx=0,by=0,on=false;
+ handle.addEventListener('pointerdown',e=>{
+  if(e.button!==0||matchMedia('(max-width:700px)').matches||(skip&&e.target.closest(skip))||(only&&!only(e)))return;
+  on=true;sx=e.clientX;sy=e.clientY;const m=(target.style.translate||'0px 0px').split(' ');bx=parseFloat(m[0])||0;by=parseFloat(m[1])||0;
+  try{handle.setPointerCapture(e.pointerId)}catch(_e){}handle.classList.add('dragging');e.preventDefault()});
+ handle.addEventListener('pointermove',e=>{
+  if(!on)return;let dx=bx+e.clientX-sx,dy=by+e.clientY-sy;
+  const r=target.getBoundingClientRect(),cx=r.left-(parseFloat((target.style.translate||'0').split(' ')[0])||0),cy=r.top-(parseFloat((target.style.translate||'0 0').split(' ')[1])||0);
+  dx=Math.min(Math.max(dx,60-r.width-cx),innerWidth-60-cx);dy=Math.min(Math.max(dy,-cy),innerHeight-48-cy);
+  target.style.translate=dx+'px '+dy+'px'});
+ const end=()=>{on=false;handle.classList.remove('dragging')};
+ handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
+}
+const FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function trapTab(e,root){
+ if(e.key!=='Tab')return;
+ const f=[...root.querySelectorAll(FOCUSABLE)].filter(n=>n.getClientRects().length&&!n.closest('[hidden]'));
+ if(!f.length)return;
+ const a=document.activeElement,i=f.indexOf(a);
+ if(!root.contains(a)||(e.shiftKey&&i<=0)||(!e.shiftKey&&i===f.length-1)){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}
+}
+/* shared window polish: close button, primary / danger button roles (look only, no behaviour change) */
+function dlgPolish(){
+ box.style.translate='';
+ if(!box.contains(document.activeElement)){const f=box.querySelector('input:not([type=hidden]):not([type=file]),select,textarea')||box.querySelector('.acts .b.on');if(f)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(_e){}},30)}
+ if(!box.querySelector('.dlg-x')){const x=document.createElement('button');x.type='button';x.className='dlg-x';x.dataset.x='1';x.setAttribute('aria-label','Close');x.title='Close (Esc)';x.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';(box.querySelector(':scope>h3')||box).appendChild(x)}
+ box.querySelectorAll('.acts').forEach(a=>{
+  const bs=[...a.querySelectorAll('.b')];
+  if(!bs.some(b=>b.classList.contains('on'))){const p=bs.find(b=>!b.dataset.x&&/(ok|^ld|^exP)$/i.test(b.id));if(p)p.classList.add('on')}
+  bs.forEach(b=>{if(/^(ntDel|vClr)$/.test(b.id))b.classList.add('danger')});
+ });
+}
 dlg.addEventListener('click',e=>{if(e.target==dlg||e.target.dataset.x)hideDlg()});
+makeDraggable(box,box,'button',e=>{const h=e.target.closest&&e.target.closest('h3');return !!h&&h.parentNode===box});
+addEventListener('keydown',e=>{if(dlg.style.display=='flex')trapTab(e,box)},true);
 /* Arrange > Repeat Vertical / Horizontal: copies the selected cell(s) N times with a fixed gap */
 function repeatSel(ax,count,gap,inc){const f=free();if(!f.length)return 0;const v=ax=='v',P=v?'y':'x',D=v?'h':'w';
  const lo=Math.min(...f.map(e=>e[P])),hi=Math.max(...f.map(e=>e[P]+e[D])),step=(hi-lo)+gap,src=f.map(e=>JSON.parse(JSON.stringify(e))),made=[];
@@ -4143,14 +4179,18 @@ document.addEventListener('keydown',ev=>{const el=ev.target&&ev.target.closest&&
 const d=document.createElement('dialog');
 d.id='pfr';
 d.innerHTML=`
-<h3>Rename points (find and replace)</h3>
+<header class="pf-h"><span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M4 12h7M4 17h5"/><path d="M15.5 15.5l4-4 1.8 1.8-4 4-2.3.5z"/></svg></span>
+<div class="pf-t"><h3>Rename points</h3><p>Find and replace point names across the cells on this page</p></div>
+<button type="button" class="pf-close" id="pfr-x2" aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></header>
 <div class="top">
-<div class="g"><input id="pfr-f" placeholder="Find" aria-label="Find"><input id="pfr-r" placeholder="Replace with" aria-label="Replace with"></div>
-<div class="o"><label><input type="checkbox" id="pfr-mc"> Match case</label><label><input type="checkbox" id="pfr-wn"> Whole name only</label><label><input type="checkbox" id="pfr-s"> Selected cells only</label></div>
-<p id="pfr-st"></p>
+<div class="g"><label class="pf-fld"><span>Find</span><input id="pfr-f" placeholder="Text to find" aria-label="Find" autocomplete="off" spellcheck="false"></label><label class="pf-fld"><span>Replace with</span><input id="pfr-r" placeholder="Replacement text" aria-label="Replace with" autocomplete="off" spellcheck="false"></label></div>
+<div class="o"><label class="pf-chip"><input type="checkbox" id="pfr-mc"><span>Match case</span></label><label class="pf-chip"><input type="checkbox" id="pfr-wn"><span>Whole name only</span></label><label class="pf-chip"><input type="checkbox" id="pfr-s"><span>Selected cells only</span></label></div>
 </div>
+<div class="pf-bar"><p id="pfr-st" role="status"></p><div class="pf-filter"><label class="pf-search"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg><input id="pfr-q" type="search" placeholder="Filter points by name or cell ID" aria-label="Filter points" autocomplete="off" spellcheck="false"></label><label class="pf-chip"><input type="checkbox" id="pfr-ch"><span>Changed only</span></label></div></div>
+<div class="pf-cols" aria-hidden="true"><span>Point name</span><span>Used in</span><span>New name</span></div>
 <div id="pfr-out"></div>
-<footer><button type="button" id="pfr-go">Apply rename</button><button type="button" id="pfr-un">Undo last</button><button type="button" id="pfr-x">Close</button></footer>`;
+<div class="pf-peek" id="pfr-peek" role="status"><span class="pf-peek-t"></span><button type="button" id="pfr-next" class="alt">Next cell</button><button type="button" id="pfr-back">Back to window</button></div>
+<footer><span class="pf-keys"><span>Click <b>cells</b> to locate · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to apply</span></span><span class="pf-sp"></span><button type="button" id="pfr-x">Close</button><button type="button" id="pfr-un">Undo last</button><button type="button" id="pfr-go">Apply rename</button></footer>`;
 document.body.appendChild(d);
 const q=id=>d.querySelector('#pfr-'+id);
 const plain=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
@@ -4163,7 +4203,10 @@ function walk(v,fn){
     (k==='pt'||k==='property')&&x&&typeof x==='object'&&!Array.isArray(x)&&x.name?{...x,name:plain(fn(esc(String(x.name))))}:walk(x,fn)]));
   return v;
 }
-let names=[],over={},lastHi=-1;
+const EYE='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>';
+const PTR='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5l9 4.2-3.9 1.3-1.4 3.9z"/></svg>';
+const LOCK='<span class="lk" title="Includes locked cells - these are not changed" aria-label="Includes locked cells"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="6.8" rx="1.6"/><path d="M5.2 7V5.3a2.8 2.8 0 015.6 0V7"/></svg></span>';
+let names=[],over={},lastHi=-1,peekO=null;
 /* every distinct point name with the cells that use it */
 function collect(){
   const m=new Map(),only=q('s').checked;
@@ -4185,6 +4228,31 @@ function calc(label){
   if(q('wn').checked)return(mc?label===f:label.toLowerCase()===f.toLowerCase())?r:label;
   return label.replace(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),mc?'g':'gi'),()=>r);
 }
+function finder(){
+  const f=q('f').value;if(!f)return null;
+  const mc=q('mc').checked;
+  return q('wn').checked?new RegExp('^'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$',mc?'g':'gi'):new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),mc?'g':'gi');
+}
+/* the point name with the part that "Find" matches marked */
+function hl(label){
+  const re=finder();if(!re)return esc(label);
+  let out='',last=0,m;
+  while((m=re.exec(label))){if(!m[0]){re.lastIndex++;continue}out+=esc(label.slice(last,m.index))+'<mark>'+esc(m[0])+'</mark>';last=m.index+m[0].length}
+  return out+esc(label.slice(last));
+}
+const idsOf=o=>[...o.uids].map(u=>{const e=byUid(u);return e&&e.p&&e.p.id?e.p.id:String(u)});
+/* filter box + "changed only" just hide rows (row numbers stay valid) */
+function applyFilter(){
+  const t=q('q').value.trim().toLowerCase(),only=q('ch').checked,rows=q('out').querySelectorAll('.r');let shown=0;
+  rows.forEach((row,i)=>{
+    const o=names[row.dataset.i];if(!o)return;
+    const ok=(!t||o.label.toLowerCase().includes(t)||(o.ids||(o.ids=idsOf(o))).some(x=>x.toLowerCase().includes(t)))&&(!only||target(o)!==null);
+    row.hidden=!ok;if(ok)shown++;
+  });
+  let em=q('out').querySelector('.em.f');
+  if(!shown&&rows.length){if(!em){em=document.createElement('p');em.className='em f';q('out').appendChild(em)}em.textContent=only&&!t?'No point names will change yet. Type in Find / Replace, or type a new name in a row.':'No points match your filter.'}
+  else if(em)em.remove();
+}
 /* the new name for a point, or null when it stays as it is (blank = keep) */
 function target(o){
   const t=o.label in over?over[o.label]:calc(o.label);
@@ -4193,16 +4261,17 @@ function target(o){
 function stat(){
   const ch=names.filter(o=>target(o)!==null);
   const lk=ch.some(o=>o.free.size<o.uids.size);
-  q('st').textContent=`${ch.length} of ${names.length} point name(s) will change (you can also type a new name in any box)`+(lk?' · locked cells are not changed':'');
+  q('st').innerHTML=`<b>${ch.length}</b> of ${names.length} point name(s) will change<span class="pf-st-s"> · type a new name in any box to rename one point</span>`+(lk?'<span class="pf-st-w">Locked cells are not changed</span>':'');
   q('go').disabled=!ch.some(o=>o.free.size);
   q('un').disabled=!(lastHi>=0&&hi===lastHi);
 }
 function draw(){
   q('out').innerHTML=names.length?names.map((o,i)=>{
     const t=target(o),n=o.uids.size,v=t!==null?t:(o.label in over?over[o.label]:'');
-    return`<div class="r${t!==null?' ch':''}" data-i="${i}"><span>${esc(o.label)}</span><span class="ct">${n} cell${n>1?'s':''}${o.free.size<n?' 🔒':''}</span><input value="${esc(v)}" placeholder="new name (blank = keep)" aria-label="New name for ${esc(o.label)}"></div>`;
+    const ids=idsOf(o),tip=ids.slice(0,8).join(', ')+(ids.length>8?` (+${ids.length-8} more)`:'');
+    return`<div class="r${t!==null?' ch':''}" data-i="${i}"><span class="nm">${over[o.label]===undefined?hl(o.label):esc(o.label)}</span><span class="ct-w"><button type="button" class="ct" title="Cells: ${esc(tip)}&#10;Click to show on the canvas" aria-label="Show ${n} cell${n>1?'s':''} using ${esc(o.label)} on the canvas">${EYE}<span>${n} cell${n>1?'s':''}</span></button><button type="button" class="sc" title="Select ${n>1?'these cells':'this cell'}" aria-label="Select ${n} cell${n>1?'s':''} using ${esc(o.label)}">${PTR}</button>${o.free.size<n?LOCK:''}</span><input value="${esc(v)}" placeholder="new name (blank = keep)" aria-label="New name for ${esc(o.label)}"></div>`;
   }).join(''):'<p class="em">No points found.</p>';
-  stat();
+  stat();applyFilter();
 }
 /* find / replace changed: update the rows in place (typed names stay) */
 function sync(){
@@ -4211,11 +4280,46 @@ function sync(){
     const row=rows[i];if(!row||row.tagName!=='DIV')return;
     const t=target(o);row.classList.toggle('ch',t!==null);
     if(!(o.label in over))row.lastChild.value=t!==null?t:'';
+    const nm=row.firstChild;if(nm&&nm.className==='nm')nm.innerHTML=over[o.label]===undefined?hl(o.label):esc(o.label);
   });
-  stat();
+  stat();applyFilter();
 }
+/* click "N cells": hide the window for a moment, scroll to the cell(s) on the canvas and blink them */
+const cyc={};let peekT=0,hit=[],peeking=false,peekBtn=null;
+const nodeOf=u=>(window.__ELN&&window.__ELN.get(String(u)))||document.querySelector(`#page .el[data-uid="${u}"]`);
+function endPeek(){
+  if(!peeking)return;peeking=false;clearTimeout(peekT);
+  d.classList.remove('peek');hit.forEach(n=>n.classList.remove('pfr-hit'));hit=[];
+  try{peekBtn&&peekBtn.isConnected&&peekBtn.focus({preventScroll:true})}catch(_e){}peekBtn=null;
+}
+function locate(o,btn){
+  endPeek();
+  const nodes=[...o.uids].map(nodeOf).filter(n=>n&&n.isConnected&&n.getClientRects().length);
+  if(!nodes.length){toast('Those cells are hidden on the canvas');return}
+  const k=(cyc[o.label]=((cyc[o.label]??-1)+1)%nodes.length);
+  try{nodes[k].scrollIntoView({block:'center',inline:'center'})}catch(_e){}
+  nodes.forEach(n=>{n.classList.remove('pfr-hit');void n.offsetWidth;n.classList.add('pfr-hit')});
+  hit=nodes;peeking=true;peekBtn=btn;peekO=o;q('next').hidden=nodes.length<2;
+  d.querySelector('.pf-peek-t').innerHTML=`<b>${esc(o.label)}</b> · ${nodes.length>1?`cell ${k+1} of ${nodes.length}`:'1 cell'}`;
+  d.classList.add('peek');
+  peekT=setTimeout(endPeek,2600);
+}
+q('back').onclick=endPeek;q('next').onclick=()=>{if(peekO)locate(peekO,peekBtn)};
+d.addEventListener('cancel',e=>{if(peeking){e.preventDefault();endPeek()}});
+addEventListener('keydown',e=>{if(peeking&&(e.key==='Escape'||e.key==='Enter')){e.preventDefault();e.stopImmediatePropagation();endPeek()}},true);
+d.addEventListener('close',endPeek);
+q('out').addEventListener('click',ev=>{
+  const sc=ev.target.closest('.sc');
+  if(sc&&q('out').contains(sc)){const row=sc.closest('.r'),o=row&&names[row.dataset.i];if(!o)return;
+    sel=[...o.uids].filter(u=>byUid(u));d.close();refresh();
+    const n=nodeOf(sel[0]);try{n&&n.scrollIntoView({block:'center',inline:'center'})}catch(_e){}
+    toast(`Selected ${sel.length} cell${sel.length>1?'s':''} using "${o.label}"`);return}
+  const b=ev.target.closest('.ct');if(!b||!q('out').contains(b))return;
+  const row=b.closest('.r'),o=row&&names[row.dataset.i];if(o)locate(o,b);
+});
 function reload(){names=collect();over={};draw()}
-function open(){if(d.open)return;q('s').checked=sel.length>1;q('f').value=q('r').value='';reload();d.showModal();q('f').focus()}
+makeDraggable(d.querySelector('.pf-h'),d,'button');
+function open(){if(d.open)return;d.style.translate='';q('q').value='';q('ch').checked=false;q('s').checked=sel.length>1;q('f').value=q('r').value='';reload();d.showModal();q('f').focus()}
 q('out').addEventListener('input',ev=>{
   ev.stopPropagation();
   const row=ev.target.closest('.r');if(!row)return;
@@ -4224,10 +4328,10 @@ q('out').addEventListener('input',ev=>{
 });
 d.addEventListener('input',ev=>{ev.target===q('s')?reload():sync()});
 /* keep typing inside the window, but let reload keys reach the app */
-d.addEventListener('keydown',e=>{if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='r')){d.close();return}e.stopPropagation()});
+d.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!q('go').disabled)q('go').click();return}trapTab(e,d);if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='r')){d.close();return}e.stopPropagation()});
 /* "Unsaved changes" must never sit behind the Replace windows */
 new MutationObserver(()=>{const u=document.getElementById('uq-s');if(!u||!u.getClientRects().length)return;if(d.open)d.close();const x=document.querySelector('#res-pop .rp-x');if(x&&x.getClientRects().length)x.click()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class','open']});
-q('x').onclick=()=>d.close();
+q('x').onclick=()=>d.close();q('x2').onclick=()=>d.close();
 /* close on a click that starts and ends on the backdrop */
 let out=false;
 const isOut=e=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
@@ -4247,7 +4351,7 @@ q('go').onclick=()=>{
   }
   if(!todo.length)return;
   commit();todo.forEach(([e,p])=>e.p=p);commit();lastHi=hi;refresh();
-  q('f').value=q('r').value='';reload();q('f').focus();
+  q('f').value=q('r').value='';q('ch').checked=false;reload();q('f').focus();
   toast(`Renamed ${map.size} point name(s) in ${todo.length} cell(s)`);
 };
 q('un').onclick=()=>{
@@ -4317,7 +4421,7 @@ dress();
 (function(){
 'use strict';
 const G=window,clone=o=>JSON.parse(JSON.stringify(o)),dbg=e=>{try{__dbg(e)}catch(_e){}};
-const GRID='display:grid;grid-template-columns:auto 120px;gap:8px 10px;align-items:center;justify-content:center;margin:6px 0 4px';
+const GRID='display:grid;grid-template-columns:auto 150px;gap:10px 14px;align-items:center;justify-content:center;margin:6px 0 4px';
 const R_=s=>`style="text-align:right"`;
 const bump=(t,k)=>{t=String(t==null?'':t);const m=t.match(/^(.*?)(\d+)(\D*)$/);if(m){const n=String(+m[2]+k).padStart(m[2].length,'0');return m[1]+n+m[3]}return t+' '+(k+1)};
 const fmt1=n=>(Math.round(n*10)/10).toString();
@@ -4574,16 +4678,21 @@ async function dlFile(blob,name){
  try{const d=G.claude&&typeof G.claude.use==='function'?await G.claude.use('downloads'):null;if(d&&typeof d.save==='function'){try{await d.save({filename:name,data:blob});return}catch(err){if(err&&err.code==='declined')return}}}catch(_e){}
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 async function exportImg(kind,scale,grid){
- const st=$('#exS2');if(st)st.textContent='Rendering…';
+ const st=$('#exS2');if(st)st.innerHTML='<span class="spin" aria-hidden="true"></span>Rendering the page…';
  try{const cv=await renderPageCanvas(scale,grid),name=baseName()+(kind=='png'?'.png':'.pdf');let blob;
   if(kind=='png')blob=await new Promise(r=>cv.toBlob(r,'image/png'));
   else{const j=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));blob=makePdf(new Uint8Array(await j.arrayBuffer()),cv.width,cv.height,cv.__css.w,cv.__css.h)}
   if(!blob)throw new Error('image too large for this browser');await dlFile(blob,name);hideDlg();toast('Exported '+name)}
  catch(err){dbg(err);if(st)st.textContent='';toast('Export failed: '+(err.message||err))}}
-function dlgExportImg(){showDlg(`<h3>Export page as PNG / PDF</h3><div style="${GRID}"><label for="exS" ${R_()}>Quality</label><select id="exS"><option value="1">1× (screen)</option><option value="2" selected>2× (sharp)</option><option value="3">3× (print)</option></select>
- <span></span><label style="display:flex;align-items:center;gap:6px"><input id="exG" type="checkbox"> Include grid</label></div>
- <p style="margin:6px 0 0;color:var(--mute);font-size:12px;text-align:center">Exports the design as shown now (selection handles, guides and notes are left out).</p><div id="exS2" style="min-height:18px;text-align:center;color:var(--mute)"></div>
- <div class="acts"><button class="b" id="exP">Save PNG</button><button class="b" id="exD">Save PDF</button><button class="b" data-x="1">Cancel</button></div>`);
+function dlgExportImg(){showDlg(`<h3>Export page as PNG / PDF</h3>
+ <div class="ex-body">
+  <div class="ex-row"><div class="ex-l"><label for="exS">Quality</label><span>Higher quality makes a larger file</span></div>
+   <select id="exS"><option value="1">1× (screen)</option><option value="2" selected>2× (sharp)</option><option value="3">3× (print)</option></select></div>
+  <div class="ex-row"><div class="ex-l"><label for="exG">Include grid</label><span>Draw the page grid behind the design</span></div>
+   <label class="sw"><input id="exG" type="checkbox"><i></i></label></div>
+ </div>
+ <p class="ex-note"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.3v3.6M8 5.1v.1"/></svg>Exports the design as shown now (selection handles, guides and notes are left out).</p><div id="exS2" class="ex-st"></div>
+ <div class="acts"><button class="b" data-x="1">Cancel</button><button class="b" id="exD">Save PDF</button><button class="b on" id="exP">Save PNG</button></div>`);
  const go=k=>{$('#exP').disabled=$('#exD').disabled=true;exportImg(k,+$('#exS').value,$('#exG').checked).finally(()=>{const a=$('#exP'),b=$('#exD');if(a)a.disabled=false;if(b)b.disabled=false})};
  $('#exP').onclick=()=>go('png');$('#exD').onclick=()=>go('pdf')}
 
