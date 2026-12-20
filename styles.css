@@ -41,7 +41,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 #scroll{overflow:auto;position:relative;background:var(--bg)}
 #sizer{position:relative}
 #page{position:absolute;left:20px;top:20px;transform-origin:0 0;background:transparent;box-shadow:0 0 0 1px var(--line),0 4px 16px #0003;user-select:none;touch-action:none}
-.el{position:absolute;cursor:all-scroll}.el:active{cursor:all-scroll}.el.locked{cursor:default}.el.locked.sel{outline:2px dashed #ea580c;outline-offset:2px}.el.hid{opacity:.35}#sg{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:99999}#sg i{position:absolute;background:#ec4899;pointer-events:none}#sg b{position:absolute;font:600 10px/1 system-ui,sans-serif;color:#fff;background:#ec4899;padding:2px 4px;border-radius:3px;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%) scale(var(--iz,1))}#minimap{position:fixed;z-index:7;display:none;background:rgba(255,255,255,.93);border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 4px 14px #0003;padding:4px;touch-action:none;cursor:pointer}#minimap canvas{display:block}@keyframes lockblink{0%,100%{outline:2px dashed #ea580c;outline-offset:2px;box-shadow:0 0 0 5px #f9731640,inset 0 0 0 9999px #f9731626}50%{outline:3px solid #ea580c;outline-offset:3px;box-shadow:0 0 0 10px #f9731690,inset 0 0 0 9999px #f9731666}}body.hl-locked .el.locked:not(.prev){animation:lockblink .8s ease-in-out infinite}@keyframes lockbadge{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.25)}}body.hl-locked .el.locked:not(.prev)::after{content:'🔒';animation:lockbadge .8s ease-in-out infinite;position:absolute;top:-11px;right:-11px;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;background:#fff7ed;border:1px solid #ea580c;border-radius:50%;pointer-events:none;z-index:5}
+.el{position:absolute;cursor:all-scroll}.el:active{cursor:all-scroll}.el.locked{cursor:default}.el.locked.sel{outline:2px dashed #ea580c;outline-offset:2px}.el.hid{display:none!important}/* v1.89: the eye icon really hides the cell on the canvas (the inline opacity used to override the old .35 dimming) */#sg{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:99999}#sg i{position:absolute;background:#ec4899;pointer-events:none}#sg b{position:absolute;font:600 10px/1 system-ui,sans-serif;color:#fff;background:#ec4899;padding:2px 4px;border-radius:3px;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%) scale(var(--iz,1))}#minimap{position:fixed;z-index:7;display:none;background:rgba(255,255,255,.93);border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 4px 14px #0003;padding:4px;touch-action:none;cursor:pointer}#minimap canvas{display:block}@keyframes lockblink{0%,100%{outline:2px dashed #ea580c;outline-offset:2px;box-shadow:0 0 0 5px #f9731640,inset 0 0 0 9999px #f9731626}50%{outline:3px solid #ea580c;outline-offset:3px;box-shadow:0 0 0 10px #f9731690,inset 0 0 0 9999px #f9731666}}body.hl-locked .el.locked:not(.prev){animation:lockblink .8s ease-in-out infinite}@keyframes lockbadge{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.25)}}body.hl-locked .el.locked:not(.prev)::after{content:'🔒';animation:lockbadge .8s ease-in-out infinite;position:absolute;top:-11px;right:-11px;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;background:#fff7ed;border:1px solid #ea580c;border-radius:50%;pointer-events:none;z-index:5}
 /* Keep the normal cell hover cursor, but use the arrow while moving/resizing on the canvas. */
 body.canvas-pointer-drag #page,body.canvas-pointer-drag #page *{cursor:default!important}
 /* Show a hand while a toolbox cell is being dragged over the editor drop area. */
@@ -932,3 +932,67 @@ body #typebar #typesel::picker-icon{display:none}
  body.show-pp #main,body.show-tb #main{padding-bottom:0;padding-right:min(46vw,400px)}
  #mprev{width:40px;height:40px;font-size:17px}
 }
+
+
+/* ===== v3.10 fixes ===== */
+
+/* 1+2: ribbon is one compact row of constant height on every tab (>=1440px); narrower screens scroll sideways in the same row */
+@media (min-width:1440px){
+ body #rib{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;height:70px;min-height:70px;scrollbar-width:none}
+ #rib::-webkit-scrollbar{display:none}
+ body #rib .rg{flex:none;padding:0 5px}
+ body #rib .rg .ri{flex-wrap:nowrap;gap:2px}
+ body #rib .b{padding:5px 5px}
+}
+@media (min-width:901px) and (max-width:1439px){
+ body #rib{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;height:70px;min-height:70px;scrollbar-width:none}
+ #rib::-webkit-scrollbar{display:none}
+ body #rib .rg{flex:none;padding:0 6px}
+ body #rib .rg .ri{flex-wrap:nowrap;gap:2px}
+ body #rib .b{padding:5px 6px}
+}
+
+/* 4: edge fade shows that the ribbon / tab row scrolls sideways */
+@media (max-width:1439px){
+ body #rib{background:
+  linear-gradient(to right,var(--panel),var(--panel)) left center/28px 100% no-repeat local,
+  linear-gradient(to left,var(--panel),var(--panel)) right center/28px 100% no-repeat local,
+  linear-gradient(to right,color-mix(in srgb,var(--ink) 26%,transparent),transparent) left center/16px 100% no-repeat scroll,
+  linear-gradient(to left,color-mix(in srgb,var(--ink) 26%,transparent),transparent) right center/16px 100% no-repeat scroll,
+  var(--panel)}
+}
+@media (max-width:900px){
+ body #tabs{background:
+  linear-gradient(to right,var(--surface),var(--surface)) left center/24px 100% no-repeat local,
+  linear-gradient(to left,var(--surface),var(--surface)) right center/24px 100% no-repeat local,
+  linear-gradient(to right,color-mix(in srgb,var(--ink) 26%,transparent),transparent) left center/14px 100% no-repeat scroll,
+  linear-gradient(to left,color-mix(in srgb,var(--ink) 26%,transparent),transparent) right center/14px 100% no-repeat scroll,
+  var(--surface)}
+}
+/* icon-only Replace points / Theme buttons on narrow screens so Theme is never pushed off-screen */
+@media (max-width:520px){
+ #tabs .brand .rp-t,#tabs .brand .tn{display:none}
+ body #tabs .brand .b{padding:4px 10px}
+}
+
+/* 8: comfortable touch targets */
+@media (pointer:coarse) and (min-height:521px){
+ .b,.ib,.lmbtn,.mini,#zoombar .b,#pane .b,#dlg .b,.objbar .b,.tab{min-height:44px;min-width:44px}
+ .ib{padding:10px}
+ .lmbtn{width:44px;height:44px}
+ #cm div{padding:12px 14px}
+}
+
+/* 9: reduced motion - keep the alarm visible but replace the hard on/off blink with a slow, soft fade */
+@keyframes elblink-soft{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.el.blink{animation:elblink-soft 3s ease-in-out infinite!important}}
+
+/* 10: theme dropdown */
+#thmenu{position:fixed;z-index:30;min-width:190px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh)}
+#thmenu .thm-i{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:0;border-radius:7px;background:none;color:var(--ink);cursor:pointer;text-align:left}
+#thmenu .thm-i:hover,#thmenu .thm-i:focus-visible{background:var(--hov)}
+#thmenu .thm-i.on{background:var(--accbg)}
+#thmenu .thm-sw{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--line)}
+#thmenu .thm-n{flex:1}#thmenu .thm-ck{color:var(--acc);font-weight:700}
+@media (pointer:coarse){#thmenu .thm-i{min-height:44px}}
+@media (max-width:900px){body #rib .b,body #rib select,body #rib .cl{min-height:44px}}

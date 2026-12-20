@@ -70,7 +70,7 @@ function defaults(t){const p={id:''};const txt={fontfamily:'Segoe UI',fontsize:1
 // ================= state, history, helpers =================
 let S={els:[],page:{w:1000,h:640,bg:'',grid:true,snap:true,gs:10},zoom:1},sel=[],hist=[],hi=-1,clip=[],pasteN=0,preview=false,tab='p',rtab='home',filter='',uidn=1,fileName='untitled.rtpage',pfilter='';
 const RT={tedit:null,tsel:null};const rst={};const OPEN=new Set(['General']);let tclip=null;
-const RAWS={};const snapState=()=>{S.els.forEach(e=>{if(e.raw||e.ov||e.rawCellExtras)RAWS[e.uid]={raw:e.raw,ov:e.ov,rawCellExtras:e.rawCellExtras}});return JSON.stringify({els:S.els,page:S.page},(k,v)=>k==='raw'||k==='ov'||k==='rawCellExtras'?undefined:v)};
+const RAWS={};const snapState=(forHist)=>{S.els.forEach(e=>{if(e.raw||e.ov||e.rawCellExtras)RAWS[e.uid]={raw:e.raw,ov:e.ov,rawCellExtras:e.rawCellExtras}});const dw=forHist&&S.page.fillarea!==false;return JSON.stringify({els:S.els,page:S.page},function(k,v){return k==='raw'||k==='ov'||k==='rawCellExtras'?undefined:(dw&&this===S.page&&(k==='w'||k==='h')?undefined:v)})};
 // IndexedDB autosave (full .rtpage snapshot) for designs that contain images / imported files
 const IDBA=(()=>{const NAME='scada_editor',KEY='autosave';
  const open=()=>new Promise((res,rej)=>{if(typeof indexedDB==='undefined')return rej(new Error('IndexedDB unavailable'));const r=indexedDB.open(NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
@@ -89,8 +89,8 @@ function wipeToolStorage(){try{localStorage.removeItem('scada_editor_autosave')}
 addEventListener('pagehide',wipeToolStorage);
 let saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>{try{if(Object.keys(RES.images).length||Object.keys(RES.animations).length||S.els.some(e=>e.raw)){localStorage.removeItem('scada_editor_autosave');idbAutosave();return}
  clearTimeout(idbT);IDBA.del().catch(__dbg);localStorage.setItem('scada_editor_autosave',snapState());autosave.warnedQ=0}catch(err){__dbg(err);try{localStorage.removeItem('scada_editor_autosave')}catch(_e){__dbg(_e)}idbAutosave()}},Math.min(5000,Math.max(600,S.els.length*8)))}
-const commit=()=>{const s=snapState();if(s===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(s);hi=hist.length-1;if(hist.length>(S.els.length>150?25:100)){hist.shift();hi--}let tot=0;for(const h of hist)tot+=h.length;while(hist.length>5&&hi>0&&tot>30e6){tot-=hist[0].length;hist.shift();hi--}autosave()};
-const restore=s=>{const __tm=window.tblModeSave?window.tblModeSave():null;const fp=e=>JSON.stringify([e.x,e.y,e.w,e.h,e.rot,e.locked,e.p]),prev=new Map(S.els.map(e=>[e.uid,fp(e)]));const o=JSON.parse(s);S.els=o.els;S.els.forEach(e=>{const r=RAWS[e.uid];if(r)Object.assign(e,r)});S.page=o.page;if(o.zoom)S.zoom=o.zoom;const chg=S.els.filter(e=>prev.get(e.uid)!==fp(e)).map(e=>e.uid);sel=chg.length&&chg.length<=60?chg:sel.filter(u=>byUid(u));if(RT.tedit&&!byUid(RT.tedit))RT.tedit=null;if(RT.tedit&&RT.tsel){const te=byUid(RT.tedit),R=te&&te.p.tcells?te.p.tcells.length-1:0,C=te&&te.p.tcells&&te.p.tcells[0]?te.p.tcells[0].length-1:0,cl=(v,m)=>Math.max(0,Math.min(m,v));RT.tsel.ar=cl(RT.tsel.ar,R);RT.tsel.fr=cl(RT.tsel.fr,R);RT.tsel.ac=cl(RT.tsel.ac,C);RT.tsel.fc=cl(RT.tsel.fc,C)}if(__tm&&window.tblModeLoad){try{window.tblModeLoad(__tm)}catch(x){}}refresh()};
+const commit=()=>{const s=snapState(1);if(s===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(s);hi=hist.length-1;if(hist.length>(S.els.length>150?25:100)){hist.shift();hi--}let tot=0;for(const h of hist)tot+=h.length;while(hist.length>5&&hi>0&&tot>30e6){tot-=hist[0].length;hist.shift();hi--}autosave()};
+const restore=s=>{const __tm=window.tblModeSave?window.tblModeSave():null;const fp=e=>JSON.stringify([e.x,e.y,e.w,e.h,e.rot,e.locked,e.p]),prev=new Map(S.els.map(e=>[e.uid,fp(e)]));const o=JSON.parse(s);S.els=o.els;S.els.forEach(e=>{const r=RAWS[e.uid];if(r)Object.assign(e,r)});{const pw=S.page&&S.page.w,ph=S.page&&S.page.h;S.page=o.page;if(S.page.w==null&&pw!=null)S.page.w=pw;if(S.page.h==null&&ph!=null)S.page.h=ph}if(o.zoom)S.zoom=o.zoom;const chg=S.els.filter(e=>prev.get(e.uid)!==fp(e)).map(e=>e.uid);sel=chg.length&&chg.length<=60?chg:sel.filter(u=>byUid(u));if(RT.tedit&&!byUid(RT.tedit))RT.tedit=null;if(RT.tedit&&RT.tsel){const te=byUid(RT.tedit),R=te&&te.p.tcells?te.p.tcells.length-1:0,C=te&&te.p.tcells&&te.p.tcells[0]?te.p.tcells[0].length-1:0,cl=(v,m)=>Math.max(0,Math.min(m,v));RT.tsel.ar=cl(RT.tsel.ar,R);RT.tsel.fr=cl(RT.tsel.fr,R);RT.tsel.ac=cl(RT.tsel.ac,C);RT.tsel.fc=cl(RT.tsel.fc,C)}if(__tm&&window.tblModeLoad){try{window.tblModeLoad(__tm)}catch(x){}}refresh()};
 const flushNudge=()=>{if(act._nt){clearTimeout(act._nt);act._nt=0;commit()}};const undo=()=>{flushNudge();commit();if(hi>0){hi--;restore(hist[hi])}},redo=()=>{flushNudge();commit();if(hi<hist.length-1){hi++;restore(hist[hi])}};
 const byUid=u=>S.els.find(e=>e.uid==u),selEls=()=>sel.map(byUid).filter(Boolean),free=()=>selEls().filter(e=>!e.locked);
 const gs=v=>S.page.snap?Math.round(v/(S.page.gs||10))*(S.page.gs||10):Math.round(v);
@@ -422,7 +422,9 @@ function grpPaint(){const g=page.querySelector('.grp'),b=grpBounds();if(!g)retur
 function paintSelFast(){const S2=new Set(sel.map(String));if(window.__ELN)window.__ELN.forEach((n,u)=>{const on=S2.has(u);if(n.classList.contains('sel')!==on){n.classList.toggle('sel',on);n._sig=null}})}
 function refresh(){renderCanvas();renderPane();renderRibbon();status()}
 function liveUpdate(e){const n=(window.__ELN&&window.__ELN.get(String(e.uid)))||page.querySelector(`.el[data-uid="${e.uid}"]`);if(!n||!n.isConnected)return renderCanvas();n._sig=null;n.style.left=e.x+'px';n.style.top=e.y+'px';n.style.width=e.w+'px';n.style.height=e.h+'px';n.style.transform=`rotate(${e.rot}deg)`;const i=n.querySelector('.in');if(i)i.innerHTML=safeInner(e)}
-function status(){const s=selEls();$('#s1').textContent=`${S.els.length} cells · ${sel.length} selected`+(s.length==1?` · ${NAMES[s[0].type]||s[0].type} "${s[0].p.id}" (${Math.round(s[0].x)}, ${Math.round(s[0].y)}) ${Math.round(s[0].w)}×${Math.round(s[0].h)}`:'')+(preview?' · PREVIEW — click shapes/buttons to change state':'')+(RT.tedit?' · EDITING TABLE CELLS (Esc to finish)':'');$('#s2').textContent=fileName}
+const TBLM=/_r\d+c\d+_(?:rect|lbl|b[ltrb])$/;
+function cellsLabel(){const n=S.els.length;let m=0;for(const e of S.els)if(TBLM.test((e.p&&e.p.id)||''))m++;const t=n-m;return m?(t?`${t} ${t==1?'cell':'cells'} (+${m} table ${m==1?'cell':'cells'})`:`${m} table ${m==1?'cell':'cells'}`):`${n} ${n==1?'cell':'cells'}`}
+function status(){const s=selEls();$('#s1').textContent=`${cellsLabel()} · ${sel.length} selected`+(s.length==1?` · ${NAMES[s[0].type]||s[0].type} "${s[0].p.id}" (${Math.round(s[0].x)}, ${Math.round(s[0].y)}) ${Math.round(s[0].w)}×${Math.round(s[0].h)}`:'')+(preview?' · PREVIEW — click shapes/buttons to change state':'')+(RT.tedit?' · EDITING TABLE CELLS (Esc to finish)':'');$('#s2').textContent=fileName}
 // ----- table selection painting -----
 const tr=()=>{const s=RT.tsel;return s?{r1:Math.min(s.ar,s.fr),r2:Math.max(s.ar,s.fr),c1:Math.min(s.ac,s.fc),c2:Math.max(s.ac,s.fc)}:null};
 function paintSel(){if(!RT.tedit)return;const e=byUid(RT.tedit);if(!e)return;const n=page.querySelector(`.el[data-uid="${e.uid}"]`),R=tr();if(!n||!R)return;
@@ -648,8 +650,9 @@ if(t.dataset.gh){const[sx,sy]=t.dataset.gh.split(',').map(Number),B=grpBounds();
 page.addEventListener('dblclick',ev=>{if(preview)return;const n=ev.target.closest('.el');if(!n)return;const e=byUid(n.dataset.uid);if(e&&e.type=='table'&&!e.locked&&RT.tedit!=e.uid){sel=[e.uid];enterTable(e)}
  else if(RT.tedit&&ev.target.closest('td')){const td=ev.target.closest('td');startEdit(+td.dataset.r,+td.dataset.c)}});
 page.addEventListener('contextmenu',ev=>{ev.preventDefault();if(preview)return;const n=ev.target.closest('.el');if(n&&!preview){const id=n.dataset.uid;if(!sel.includes(id)){sel=[id];refresh()}}
- const e=selEls()[0],items=n?[['Cut','cut'],['Copy','copy'],['Duplicate','dup'],['Delete','del'],'-',['Bring to front','front'],['Send to back','back'],['Select same type','sty'],[e&&e.locked?'Unlock':'Lock',e&&e.locked?'ul':'lk'],...(e&&e.type=='table'?['-',['Edit table cells','tedit']]:[])]:[['Paste','paste'],['Select all','all']];
- const cm=$('#cm');cm.innerHTML=items.map(i=>i=='-'?'<hr>':`<div data-c="${i[1]}">${i[0]}</div>`).join('');cm.style.display='block';cm.style.left=Math.min(ev.clientX,innerWidth-190)+'px';cm.style.top=Math.min(ev.clientY,innerHeight-items.length*30)+'px'});
+ const e=selEls()[0],items=n?[['Cut','cut'],['Copy','copy'],['Duplicate','dup'],['Delete','del'],'-',['Bring to front','front'],['Send to back','back'],[e&&e.locked?'Unlock':'Lock',e&&e.locked?'ul':'lk'],...(e&&e.type=='table'?['-',['Edit table cells','tedit']]:[])]:[['Paste','paste'],['Select all','all']];
+ const cm=$('#cm');cm.innerHTML=items.map(i=>i=='-'?'<hr>':`<div data-c="${i[1]}">${i[0]}</div>`).join('');cm.style.display='block';cm._ax=ev.clientX;cm._ay=ev.clientY;placeCm(cm)});
+function placeCm(cm){const m=8,vw=innerWidth,vh=innerHeight;cm.style.maxHeight=(vh-2*m)+'px';cm.style.overflowY='auto';const w=cm.offsetWidth,h=cm.offsetHeight;let x=cm._ax,y=cm._ay;if(x+w>vw-m)x=Math.max(m,x-w<m?vw-w-m:x-w);if(y+h>vh-m)y=Math.max(m,vh-h-m);cm.style.left=x+'px';cm.style.top=y+'px'}
 const hideCm=()=>$('#cm').style.display='none';
 $('#cm').addEventListener('click',ev=>{const c=ev.target.dataset.c;hideCm();if(c&&CMD[c])CMD[c]()});addEventListener('pointerdown',ev=>{if(!ev.target.closest('#cm'))hideCm()});
 scroll.addEventListener('wheel',ev=>{if(!ev.ctrlKey)return;ev.preventDefault();setZoom(S.zoom*(ev.deltaY<0?1.1:1/1.1))},{passive:false});
@@ -683,7 +686,7 @@ const act={
 const RIB={
  home:[['File',[['New','newc','Clear workspace (Ctrl+E)'],['Open','open','Open .rtpage / .json (Ctrl+O)'],['Save','save','Save design (Ctrl+S)'],['Export JSON','exp','Export with metadata']]],
   ['Clipboard',[['Cut','cut'],['Copy','copy','Ctrl+C'],['Paste','paste','Ctrl+V'],['Duplicate','dup','Ctrl+D'],['Delete','del','Delete']]],['History',[['↶ Undo','undo','Ctrl+Z'],['↷ Redo','redo','Ctrl+Y']]],['Select',[['Select all','all','Ctrl+A'],['Same type','sty','Select all cells of the same type (Alt+T)'],['Deselect','none','Esc']]]],
- arrange:[['Align',[['⇤ Left','al'],['↔ Center','ac'],['⇥ Right','ar'],['⤒ Top','at'],['↕ Middle','am'],['⤓ Bottom','ab']]],['Distribute',[['H-Space','dh'],['V-Space','dv']]],['Repeat',[['⇕ Vertical','rv','Repeat selection vertically (Alt+V)'],['⇔ Horizontal','rh','Repeat selection horizontally (Alt+H)']]],['Size',[['Match W','mw'],['Match H','mh'],['Match Size','ms']]],['Order',[['To Front','front'],['To Back','back']]],['Lock',[['🔒 Lock','lk'],['🔓 Unlock','ul']]]],
+ arrange:[['Align',[['⇤ Left','al'],['↔ Center','ac'],['⇥ Right','ar'],['⤒ Top','at'],['↕ Middle','am'],['⤓ Bottom','ab']]],['Distribute',[]],['Repeat',[['⇕ Vertical','rv','Repeat selection vertically (Alt+V)'],['⇔ Horizontal','rh','Repeat selection horizontally (Alt+H)']]],['Size',[['Match W','mw'],['Match H','mh'],['Match Size','ms']]],['Order',[['To Front','front'],['To Back','back']]],['Lock',[['🔒 Lock','lk'],['🔓 Unlock','ul']]]],
  view:[['Zoom',[['−','zout','Zoom out (Ctrl+−)'],['%','zl'],['+','zin','Zoom in (Ctrl++)'],['100%','z100','Actual size (Ctrl+0)'],['Fit page','fit','Fit whole page (Ctrl+Shift+F)'],['Selection','zsel','Zoom to selection (Ctrl+Shift+E)']]],['Canvas',[['Grid','grid','Show / hide grid (Ctrl+\')'],['Snap','snap','Snap to grid (Ctrl+Shift+\')'],['🔒 Locked','hll','Highlight locked cells (Ctrl+L)'],['🗺 Map','mm','Minimap on / off (Alt+M)'],['📐 Guides','sg','Smart guides on / off (Alt+G). Hold Alt while dragging to ignore'],['▶ Preview','prev','Preview on / off (Ctrl+Enter, Esc to exit)']]],['Help',[['Shortcuts','keys','Keyboard shortcuts']]]],
  table:[['Font',[['B','tb','Bold'],['I','ti','Italic'],['U','tu','Underline'],['@color:tc:A','tc','Text color'],['@color:tbg:Fill','tbg','Cell fill'],['@size','tfs']]],['Align',[['⇤','tal','Left'],['↔','tac','Center'],['⇥','tar','Right']]],
   ['Rows',[['+ Above','tra'],['+ Below','trb'],['− Delete','trd']]],['Columns',[['+ Left','tcl'],['+ Right','tcr'],['− Delete','tcd']]],['Cells',[['Merge','tmg'],['Unmerge','tum'],['Clear','tcx'],['Clear fmt','tcf']]],['Data',[['Sort A→Z','tsa'],['Sort Z→A','tsz'],['Equal sizes','teq']]],['',[['✓ Done','tdone']]]]};
@@ -3118,7 +3121,7 @@ applyTh();
 const THN={comfort:['🌿','Comfort'],light:['☀️','Light'],forest:['🌲','Forest'],mist:['🌫️','Mist'],dark:['🌙','Dark'],dusk:['🌆','Dusk'],teal:['🌊','Teal Night'],slate:['🪨','Slate'],custom:['🎨','Custom']};
 const saveTh=()=>{try{localStorage.setItem('scada_theme',th);localStorage.setItem('scada_theme_custom',JSON.stringify(cus))}catch(_e){__dbg(_e)}};
 /* NOTE: renderCanvas, renderRibbon, renderPane, refresh and finishLoad are each wrapped exactly once later in the file; each wrapper calls the original first. */
-const _rr=renderRibbon;renderRibbon=function(){_rr();const br=document.querySelector('#tabs .brand');if(br&&!br.querySelector('#themebtn'))br.insertAdjacentHTML('beforeend',`<button class="b" id="themebtn" title="Choose theme">${THN[th][0]} ${THN[th][1]}</button>`);};
+const _rr=renderRibbon;renderRibbon=function(){_rr();const br=document.querySelector('#tabs .brand');if(br&&!br.querySelector('#themebtn'))br.insertAdjacentHTML('beforeend',`<button class="b" id="themebtn" title="Choose theme" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: ${THN[th][1]}"><span aria-hidden="true">${THN[th][0]}</span><span class="tn"> ${THN[th][1]}</span></button>`);};
 function dlgTheme(){
  const F=[['panel','Panels'],['ink','Text'],['acc','Accent'],['line','Borders'],['grid','Grid']];
  const draw=()=>{
@@ -3133,7 +3136,22 @@ function dlgTheme(){
    box.querySelector('#thr').onclick=()=>{cus={...CUS0};delete cus.gm;applyTh();saveTh();try{renderPane()}catch(_e){__dbg(_e)}draw()};
   }};
  draw()}
-document.addEventListener('click',ev=>{if(ev.target.closest('#themebtn'))dlgTheme()});
+/* v3.10: theme dropdown with colour swatches (Custom... still opens the colour dialog) */
+const THSW={comfort:['#f8f3e7','#2f7d73'],light:['#ffffff','#2f6fed'],forest:['#f2f6ef','#3d7a55'],mist:['#f3f6f9','#33739e'],dark:['#151d2b','#6ba6ff'],dusk:['#242019','#e0a458'],teal:['#14262a','#5fb8a5'],slate:['#343941','#7db4e6']};
+function closeThemeMenu(){const m=document.getElementById('thmenu');if(m)m.remove();const b=document.getElementById('themebtn');if(b)b.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',thOutside,true);document.removeEventListener('keydown',thKey,true)}
+function thOutside(ev){if(!ev.target.closest('#thmenu,#themebtn'))closeThemeMenu()}
+function thKey(ev){const m=document.getElementById('thmenu');if(!m)return;const it=[...m.querySelectorAll('[role=menuitemradio]')],i=it.indexOf(document.activeElement);
+ if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();closeThemeMenu();const b=document.getElementById('themebtn');if(b)b.focus()}
+ else if(ev.key==='ArrowDown'){ev.preventDefault();it[(i+1)%it.length].focus()}
+ else if(ev.key==='ArrowUp'){ev.preventDefault();it[(i-1+it.length)%it.length].focus()}
+ else if(ev.key==='Tab')closeThemeMenu()}
+function themeMenu(){const btn=document.getElementById('themebtn');if(document.getElementById('thmenu')){closeThemeMenu();return}
+ const sw=k=>k==='custom'?[cus.panel,cus.acc]:THSW[k],item=k=>{const c=sw(k);return`<button type="button" role="menuitemradio" aria-checked="${k===th}" data-thm="${k}" class="thm-i${k===th?' on':''}"><span class="thm-sw" aria-hidden="true" style="background:linear-gradient(135deg,${c[0]} 0 55%,${c[1]} 55% 100%)"></span><span class="thm-n">${THN[k][0]} ${THN[k][1]}${k==='custom'?'…':''}</span><span class="thm-ck" aria-hidden="true">${k===th?'✓':''}</span></button>`};
+ const m=document.createElement('div');m.id='thmenu';m.setAttribute('role','menu');m.setAttribute('aria-label','Theme');m.innerHTML=Object.keys(THN).map(item).join('');document.body.appendChild(m);
+ const r=btn.getBoundingClientRect(),mw=m.offsetWidth;m.style.top=(r.bottom+4)+'px';m.style.left=Math.max(6,Math.min(innerWidth-mw-6,r.right-mw))+'px';btn.setAttribute('aria-expanded','true');
+ m.addEventListener('click',ev=>{const b=ev.target.closest('[data-thm]');if(!b)return;const k=b.dataset.thm;th=k;applyTh();saveTh();try{renderPane()}catch(_e){__dbg(_e)}renderRibbon();closeThemeMenu();if(k==='custom')dlgTheme();else{const nb=document.getElementById('themebtn');if(nb)nb.focus()}});
+ document.addEventListener('pointerdown',thOutside,true);document.addEventListener('keydown',thKey,true);const cur=m.querySelector('.on')||m.firstChild;if(cur)cur.focus()}
+document.addEventListener('click',ev=>{if(ev.target.closest('#themebtn'))themeMenu()});
 // ---- zoom bar, empty state, drawers ----
 document.body.insertAdjacentHTML('beforeend','<div id="zoombar"><button class="b" data-z="out" title="Zoom out (Ctrl+-)">−</button><span id="zb-pct">100%</span><button class="b" data-z="in" title="Zoom in (Ctrl++)">+</button><button class="b" data-z="100" title="Actual size (Ctrl+0)">1:1</button><button class="b" data-z="fit" title="Fit whole page (Ctrl+Shift+F)">Fit</button></div><div id="v2empty"><b>Empty page</b><span class="hint-d">Double-click a cell in the toolbox, or drag it onto the page.</span><span class="hint-m">Tap ☰ Cells, then tap a cell to add it.</span></div><button class="b drbtn" id="dr-tb">☰ Cells</button><button class="b drbtn" id="dr-pp">⚙ Properties</button>');
 const sc=document.getElementById('scroll');
@@ -3146,7 +3164,13 @@ document.getElementById('dr-tb').onclick=()=>{document.body.classList.toggle('sh
 document.getElementById('dr-pp').onclick=()=>{document.body.classList.toggle('show-pp');document.body.classList.remove('show-tb')};
 /* mobile: the bottom sheet leaves the canvas usable, so a canvas tap no longer closes it (close with the X or the dock buttons) */
 // ---- add cell at the middle of the visible canvas (double-click, or tap on touch screens) ----
-let cas=0;const addMid=t=>{const r=sc.getBoundingClientRect(),o=(cas++%8)*20;addEl(t,(sc.scrollLeft+r.width/2-20)/S.zoom+o,(sc.scrollTop+r.height/2-20)/S.zoom+o);document.body.classList.remove('show-tb')};
+/* v3.10: new cells land on the free spot nearest the centre of the visible canvas instead of stacking on a fixed cascade */
+const freeSpot=(cx,cy,w,h)=>{const gap=12,step=Math.max(24,Math.round(Math.min(w,h)/2)),boxes=S.els.map(e=>[e.x,e.y,e.x+e.w,e.y+e.h]);
+ const ok=(x,y)=>x>=0&&y>=0&&boxes.every(b=>x>=b[2]+gap||x+w+gap<=b[0]||y>=b[3]+gap||y+h+gap<=b[1]);
+ const q=S.page.snap?Math.max(1,+S.page.gs||10):0,sn=v=>q?Math.round(v/q)*q:Math.round(v);
+ const c=[];for(let i=-14;i<=14;i++)for(let j=-14;j<=14;j++)c.push([sn(cx+i*step),sn(cy+j*step),i*i+j*j]);c.sort((a,b)=>a[2]-b[2]);
+ for(const p of c)if(ok(p[0],p[1]))return[p[0],p[1]];return[Math.max(0,sn(cx)),Math.max(0,sn(cy))]};
+const addMid=t=>{const r=sc.getBoundingClientRect();let w=120,h=60;try{const pr=mkEl(t,0,0);if(pr&&pr.w>0&&pr.h>0){w=pr.w;h=pr.h}}catch(_e){__dbg(_e)}const cx=(sc.scrollLeft+r.width/2)/S.zoom-w/2,cy=(sc.scrollTop+r.height/2)/S.zoom-h/2,[x,y]=freeSpot(cx,cy,w,h);addEl(t,x+w/2,y+h/2);/* addEl takes the cell centre */document.body.classList.remove('show-tb')};
 const tbx=document.getElementById('tb');
 tbx.addEventListener('dblclick',ev=>{const t=ev.target.closest('.tool');if(t){ev.stopImmediatePropagation();addMid(t.dataset.t)}},true);
 tbx.addEventListener('keydown',ev=>{const t=ev.target.closest&&ev.target.closest('.tool');if(t&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();addMid(t.dataset.t)}});
@@ -3648,7 +3672,7 @@ function needNorm(){if(!G().length)return false;const seen=new Set();let prev=nu
 function normalize(){const last=new Map(),by=new Map();S.els.forEach((e,i)=>{const g=gid_(e);if(g){last.set(g,i);(by.get(g)||by.set(g,[]).get(g)).push(e)}});
  const out=[];S.els.forEach((e,i)=>{const g=gid_(e);if(!g)out.push(e);else if(last.get(g)===i)by.get(g).forEach(x=>out.push(x))});S.els=out}
 const _rf=refresh;
-refresh=function(){try{if(needNorm()){const before=snapState();normalize();if(hist[hi]===before)hist[hi]=snapState()}}catch(x){__dbg(x)}return _rf.apply(this,arguments)};
+refresh=function(){try{if(needNorm()){const before=snapState(1);normalize();if(hist[hi]===before)hist[hi]=snapState(1)}}catch(x){__dbg(x)}return _rf.apply(this,arguments)};
 /* ---- group / ungroup ---- */
 function group(){const f=selEls();if(!f.length)return toast('Select the cells first, then press Ctrl+G');
  const g0=gid_(f[0]);if(g0&&f.every(e=>gid_(e)==g0)){const g=G().find(x=>x.id==g0);if(g&&members(g).length==f.length)return toast('These cells are already one folder (Ctrl+Shift+G to ungroup)')}
@@ -4064,7 +4088,7 @@ document.addEventListener('keydown',ev=>{const el=ev.target&&ev.target.closest&&
    const showT=types.length>1,showC=fills.length>1,key=types.map(t=>t+tc[t]).join(',')+'|'+fills.map(k=>k+fc[k]).join(',');
    if(preview||(!showT&&!showC)||dismissed===key){bar.classList.remove('show');return}
    if(bar.dataset.k!==key){bar.dataset.k=key;
-    cEl.textContent=els.length+' cells selected';
+    cEl.textContent=els.length+(els.length==1?' cell selected':' cells selected');
     tEl.textContent=[showT?types.length+' types':'',showC?fills.length+' colours':''].filter(Boolean).join(' \u00b7 ');
     sl.innerHTML='<option value="">Keep only one type\u2026</option>'+types.map(t=>'<option value="'+esc(t)+'">'+((typeof ICON!=='undefined'&&ICON[t])?ICON[t]+'  ':'')+esc(NAMES[t]||t)+'  \u00b7  '+tc[t]+'</option>').join('');
     cols.innerHTML='<span class="tb-lbl">Fill colour</span>'+fills.map(k=>{const f=fd[k];
@@ -4205,7 +4229,7 @@ q('un').onclick=()=>{
   undo();lastHi=-1;reload();toast('Last rename undone');
 };
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='h'){e.preventDefault();open()}});
-const btn=document.createElement('button');btn.type='button';btn.className='b';btn.textContent='🔁 Replace points';btn.title='Rename points - find and replace (Ctrl+H)';btn.style.marginRight='8px';btn.onclick=open;
+const btn=document.createElement('button');btn.type='button';btn.className='b';btn.innerHTML='<span aria-hidden="true">🔁</span><span class="rp-t"> Replace points</span>';btn.setAttribute('aria-label','Replace points');btn.title='Rename points - find and replace (Ctrl+H)';btn.style.marginRight='8px';btn.onclick=open;
 /* the toolbar is rebuilt on every refresh, so put the button back each time */
 const place=()=>{const t=document.getElementById('themebtn');if(t&&t.parentElement.firstChild!==btn)t.parentElement.prepend(btn)};
 place();new MutationObserver(place).observe(document.body,{childList:true,subtree:true});
@@ -4639,8 +4663,7 @@ addEventListener('keydown',ev=>{if(ev.key!='Escape')return;
 
 /* context menu + shortcut list */
 (function(){const cm=document.getElementById('cm');
- page.addEventListener('contextmenu',()=>{setTimeout(()=>{if(cm.style.display!='block'||cm.querySelector('[data-c="rpt"]'))return;const sty=cm.querySelector('[data-c="sty"]');if(!sty)return;
-   [['rpt','Replace type…'],['note','Note…']].reverse().forEach(([c,l])=>{const d=document.createElement('div');d.dataset.c=c;d.textContent=l;sty.after(d)})},0)})})();
+ /* v1.85: Select same type / Replace type / Note removed from the right-click menu */})();
 
 
 /* styles */
