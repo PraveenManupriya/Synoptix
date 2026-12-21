@@ -909,7 +909,7 @@ function trapTab(e,root){
 /* shared window polish: close button, primary / danger button roles (look only, no behaviour change) */
 function dlgPolish(){
  box.style.translate='';
- if(!box.contains(document.activeElement)){const f=box.querySelector('input:not([type=hidden]):not([type=file]),select,textarea')||box.querySelector('.acts .b.on');if(f)setTimeout(()=>{try{f.focus({preventScroll:true})}catch(_e){}},30)}
+ if(!box.contains(document.activeElement)){const f=box.querySelector('input:not([type=hidden]):not([type=file]),select,textarea')||box.querySelector('.acts .b.on');if(f)setTimeout(()=>{try{if(!box.contains(document.activeElement))f.focus({preventScroll:true})}catch(_e){}},30)}
  if(!box.querySelector('.dlg-x')){const x=document.createElement('button');x.type='button';x.className='dlg-x';x.dataset.x='1';x.setAttribute('aria-label','Close');x.title='Close (Esc)';x.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>';(box.querySelector(':scope>h3')||box).appendChild(x)}
  box.querySelectorAll('.acts').forEach(a=>{
   const bs=[...a.querySelectorAll('.b')];
