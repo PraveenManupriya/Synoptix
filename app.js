@@ -4609,6 +4609,7 @@ const FAM=[['Text',['textlabel','analogtext','digitaltext']],['Shapes',['multist
  ['Buttons',['commandbutton','togglebutton','circularcommandbutton','incrementcommandbutton','navigationbutton']],['Input cells',['valuecommand','selectioncommand']],['Sliders',['slidercontrol','verticalslidercontrol']],
  ['Dials',['analogdial','analogwedge','knobcontrol']],['Images',['image','digitalimage','digitalanimation']],['Charts',['barchart','linechart','areachart']]];
 const famOf=t=>FAM.find(f=>f[1].includes(t));
+const REP_COMMON=['textlabel','analogtext','digitaltext','digitalimage','digitalanimation','togglebutton','navigationbutton','valuecommand','selectioncommand'],REP_MIX=['Text','Buttons','Input cells','Images'],REP_NAMES={textlabel:'Text Label',analogtext:'Analog Text',navigationbutton:'Navigation'};
 function replaceType(els,t){let raws=0;
  els.forEach(e=>{const old=e.p,d=defaults(t),allowed=new Set([...Object.keys(d),...propsOf(t).filter(x=>x.kind=='prop').map(x=>x.name)]),np=Object.assign({},d);
   Object.keys(old).forEach(k=>{if(k=='id'||k=='property'||/^editor\./.test(k)||allowed.has(k))np[k]=old[k]});
@@ -4624,11 +4625,15 @@ function replaceType(els,t){let raws=0;
  commit();refresh();return raws}
 window.replaceType=replaceType;
 function dlgReplace(){const f=free();if(!f.length){toast('Select an unlocked cell first');return}
+ /* text / button / input / image cells share the same list as table cells; other families keep their own */
+ const common=f.every(e=>REP_COMMON.includes(e.type)||REP_MIX.includes((famOf(e.type)||[])[0]));
  const fams=[...new Set(f.map(e=>{const x=famOf(e.type);return x?x[0]:null}))];
- if(fams.length!=1||!fams[0]){toast(fams.includes(null)?'This cell type cannot be replaced (tables and special cells)':'Select cells of one family (e.g. all text cells)');return}
- const fam=famOf(f[0].type),cur=new Set(f.map(e=>e.type));
+ if(!common&&(fams.length!=1||!fams[0])){toast(fams.includes(null)?'This cell type cannot be replaced (tables and special cells)':'Select cells of one family (e.g. all shape cells)');return}
+ const cur=new Set(f.map(e=>e.type));
+ /* keep family-only types (e.g. Command Button, Image) available after the common list */
+ const list=common?[...new Set([...REP_COMMON,...fams.flatMap(n=>{const x=FAM.find(y=>y[0]==n);return x?x[1]:[]})])]:famOf(f[0].type)[1];
  showDlg(`<h3>Replace cell type</h3><p style="margin:0 0 8px;color:var(--mute)">${f.length} cell${f.length>1?'s':''} (${[...cur].map(t=>esc(NAMES[t]||t)).join(', ')}). Size, position, ID, point name, fonts and matching properties are kept.</p>
- <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${fam[1].map(t=>`<button class="b" data-rp="${t}"${cur.size==1&&cur.has(t)?' disabled':''} style="min-width:120px"><span style="font-size:18px">${ICON[t]||'▫'}</span><br>${esc(NAMES[t]||t)}</button>`).join('')}</div>
+ <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${list.map(t=>`<button class="b" data-rp="${t}"${cur.size==1&&cur.has(t)?' disabled':''} style="min-width:120px"><span style="font-size:18px">${ICON[t]||'▫'}</span><br>${esc(common&&REP_NAMES[t]||NAMES[t]||t)}</button>`).join('')}</div>
  <div class="acts"><button class="b" data-x="1">Cancel</button></div>`);
  box.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{const t=b.dataset.rp,n=replaceType(f,t);hideDlg();toast(f.length+' cell'+(f.length>1?'s':'')+' changed to '+(NAMES[t]||t)+(n?' (imported native settings of '+n+' cell'+(n>1?'s':'')+' were reset)':''))})}
 
