@@ -439,7 +439,7 @@ function grpPaint(){const g=page.querySelector('.grp'),b=grpBounds();if(!g)retur
 function paintSelFast(){const S2=new Set(sel.map(String));if(window.__ELN)window.__ELN.forEach((n,u)=>{const on=S2.has(u);if(n.classList.contains('sel')!==on){n.classList.toggle('sel',on);n._sig=null}})}
 function refresh(){renderCanvas();renderPane();renderRibbon();status()}
 function liveUpdate(e){const fm=/^(.*_r\d+c\d+)_rect$/.exec(e.p.id||'');if(fm){syncFillers();S.els.forEach(f=>{if(String(f.p.id||'').startsWith(fm[1]+'_bx'))liveUpdate(f)})}const n=(window.__ELN&&window.__ELN.get(String(e.uid)))||page.querySelector(`.el[data-uid="${e.uid}"]`);if(!n||!n.isConnected)return renderCanvas();n._sig=null;n.style.left=e.x+'px';n.style.top=e.y+'px';n.style.width=e.w+'px';n.style.height=e.h+'px';n.style.transform=`rotate(${e.rot}deg)`;const i=n.querySelector('.in');if(i)i.innerHTML=safeInner(e)}
-const TBLM=/_r\d+c\d+_(?:rect|lbl|b(?:[ltrb]|x\d+))$/;
+const TBLM=/_r\d+c\d+_(?:rect|lbl|b(?:f?[ltrb]|fa|x\d+))$/;
 function cellsLabel(){const n=S.els.length;let m=0;for(const e of S.els)if(TBLM.test((e.p&&e.p.id)||''))m++;const t=n-m;return m?(t?`${t} ${t==1?'cell':'cells'} (+${m} table ${m==1?'cell':'cells'})`:`${m} table ${m==1?'cell':'cells'}`):`${n} ${n==1?'cell':'cells'}`}
 function status(){const s=selEls();$('#s1').textContent=`${cellsLabel()} · ${sel.length} selected`+(s.length==1?` · ${NAMES[s[0].type]||s[0].type} "${s[0].p.id}" (${Math.round(s[0].x)}, ${Math.round(s[0].y)}) ${Math.round(s[0].w)}×${Math.round(s[0].h)}`:'')+(preview?' · PREVIEW — click shapes/buttons to change state':'')+(RT.tedit?' · EDITING TABLE CELLS (Esc to finish)':'');$('#s2').textContent=fileName}
 // ----- table selection painting -----
@@ -5074,7 +5074,7 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
    Object.assign(rc.p,{id:tag+'_rect',color1:hd?'#1e40af':'#ffffff',color2:'',border_color:BC,border_thickness:bt,corner_radius:0,opacity:100});
    rc.p.digitaltransform=[{state:'',_nodata:true,color1:hd?'#1e40af':'#ffffff'}];
    const tl=mkEl('textlabel',0,0);tl.x=x0+c*cw;tl.y=y0+r*rh;tl.w=cw-gp;tl.h=rh-gp;
-   Object.assign(tl.p,{id:tag+'_lbl',text:hd?'Column '+col(c):'Text',fontsize:13,fontcolor:hd?'#ffffff':'#111827',textalign:'Center',margin:8,has_border:false,is_label:true,nodatatext:''});
+   Object.assign(tl.p,{id:tag+'_lbl',text:hd?'Column '+col(c):'Text',fontsize:13,fontcolor:hd?'#ffffff':'#111827',textalign:'Center',margin:8,has_border:false,is_label:hd,nodatatext:''});
    if(hd)tl.p.fontstyle='B';
    added.push(rc,tl)}
   added.forEach(e=>S.els.push(e));sel=added.map(e=>e.uid);commit();refresh();return added};
@@ -5092,7 +5092,7 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
  'use strict';
  const RE=/^(.*)_r(\d+)c(\d+)_(rect|lbl)$/;
  /* v1.83: one-sided borders are thin Color Rectangles named <Table>_rRcC_bl / _bt / _br / _bb (left, top, right, bottom) */
- const LRE=/^(.*)_r(\d+)c(\d+)_b([ltrb]|x\d+)$/;
+ const LRE=/^(.*)_r(\d+)c(\d+)_b(f?[ltrb]|fa|x\d+)$/;
  function mkLine(color){const e=mkEl('multistaterectangle',0,0);Object.assign(e.p,{color1:color,color2:'',colorstyle:'solid',angle:0,corner_radius:0,opacity:100,border_thickness:0});
   e.p.digitaltransform=[{state:'',_nodata:true,color1:color}];return e}
  /* v1.80: the content layer (_lbl) of a table cell may be any of these types (Replace type) */
@@ -5102,8 +5102,8 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
  function model(prefix){const rects=[],lb=new Map(),ln=new Map();
   S.els.forEach(e=>{const id=e.p.id||'',m=RE.exec(id);
    if(m){if(m[1]!==prefix)return;if(m[4]==='rect'&&e.type==='multistaterectangle')rects.push(e);else if(m[4]==='lbl'&&TBLT.has(e.type))lb.set('r'+m[2]+'c'+m[3],e);return}
-   const q=LRE.exec(id);if(q&&q[1]===prefix&&e.type==='multistaterectangle'){const key='r'+q[2]+'c'+q[3];let o=ln.get(key);if(!o){o={};ln.set(key,o)}
-    o[q[4]]={e,t:Math.max(1,Math.round((q[4]==='l'||q[4]==='r')?e.w:e.h))}}});
+   const q=LRE.exec(id);if(q&&q[1]===prefix&&(e.type==='multistaterectangle'||e.type==='rectangleframe')){const key='r'+q[2]+'c'+q[3];let o=ln.get(key);if(!o){o={};ln.set(key,o)}
+    o[q[4]]={e,t:Math.max(1,Math.round(q[4]==='fa'?+e.p.border_thickness||1:(/^f?[lr]$/.test(q[4]))?e.w:e.h))}}});
   if(!rects.length)return null;
   const bo=r=>Math.max(0,+r.p.border_thickness||0),ex=r=>Math.max(bo(r),1),bt=bo(rects[0]);
   const cl=v=>{v.sort((a,b)=>a-b);const o=[];v.forEach(x=>{if(!o.length||x-o[o.length-1]>12)o.push(x)});return o};
@@ -5130,8 +5130,8 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
   if(tmpl){const rp={...tmpl.rect.p};delete rp.id;delete rp.property;Object.assign(rect.p,rp);
    rect.p.digitaltransform=[{state:'',_nodata:true,color1:tmpl.rect.p.color1}];
    if(tmpl.lbl){const lp={...tmpl.lbl.p};['id','property','text'].forEach(k=>delete lp[k]);Object.assign(lbl.p,lp)}}
-  lbl.p.text='';lbl.p.is_label=true;const nk={r,c,rs:1,cs:1,rect,lbl,lines:{}};
-  if(tmpl){nk.bt=tmpl.bt;Object.keys(tmpl.lines||{}).forEach(sd=>{const o=tmpl.lines[sd],e=mkLine(o.e.p.color1);nk.lines[sd]={e,t:o.t}})}
+  lbl.p.text='';lbl.p.is_label=r===0;const nk={r,c,rs:1,cs:1,rect,lbl,lines:{}};
+  if(tmpl){nk.bt=tmpl.bt;Object.keys(tmpl.lines||{}).filter(sd=>sd[0]!=='f').forEach(sd=>{const o=tmpl.lines[sd],e=mkLine(o.e.p.color1);nk.lines[sd]={e,t:o.t}})}
   return nk}
  /* Table Radius: a Color Rectangle has ONE radius for all 4 corners, so the 3 inner corners of each table corner cell are squared off with small fillers (plus their border edges) */
  function squareInner(M,k,R){const old=k.lines||{},lines={},have=[],out=[];
@@ -5153,9 +5153,15 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
   return out}
  function emit(M,removed){const X=[0],Y=[0];M.cols.forEach(w=>X.push(X[X.length-1]+w));M.rows.forEach(h=>Y.push(Y[Y.length-1]+h));
   const live=new Set(),TR=tableRadius(M);
+  /* table frame: M.frame when just edited, else read back from the existing pieces */
+  let F=M.frame||null,old=null;
+  M.cells.forEach(k=>['fa','fl','ft','fr','fb'].forEach(d=>{const o=(k.lines||{})[d];if(!o)return;if(!F)F={t:o.t,color:o.e.p.border_color||o.e.p.color1};if(d==='fa'&&!old)old=o.e;delete k.lines[d]}));
+  if(F&&F.t>0){M.x0=Math.max(M.x0,F.t);M.y0=Math.max(M.y0,F.t)}
+  const n0=M.rows.length-1,c0=M.cols.length-1,
+   FR=Math.max(0,Math.min(Math.max(0,...cornerCells(M).map(radiusOf)),Math.floor(Math.min(M.rows[0],M.rows[n0],M.cols[0],M.cols[c0])/2)));
   /* with a Table Radius the outer border must run all the way round: corner cells take the table's border */
   /* each corner cell follows the border of the OTHER cells of its own section (header row / body rows), so a header and a body with different borders never leave thicker / thinner stubs at the corners */
-  if(TR){const C=new Set(cornerCells(M)),th=k=>+k.rect.p.border_thickness||0,rest=M.cells.filter(k=>!C.has(k)),
+  if(TR){const C=new Set(cornerCells(M)),th=k=>k.bt==null?+k.rect.p.border_thickness||0:k.bt,rest=M.cells.filter(k=>!C.has(k)),
    refOf=k=>{const hd=k.r===0,same=rest.filter(q=>(q.r===0)===hd);if(!same.length)return null;return same.sort((a,b)=>th(b)-th(a))[0]};
    C.forEach(k=>{const ref=refOf(k);if(!ref)return;const t=th(ref);
     if(t){if(th(k)!==t)k.ins=null;k.bt=t;k.rect.p.border_color=ref.rect.p.border_color}
@@ -5163,14 +5169,30 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
   M.cells.forEach(k=>{const g0=Math.max(0,M.gap||0),x=Math.round(M.x0+X[k.c]),y=Math.round(M.y0+Y[k.r]),w=Math.max(2,Math.round(M.x0+X[k.c+k.cs])-x-g0),h=Math.max(2,Math.round(M.y0+Y[k.r+k.rs])-y-g0),tag=M.prefix+'_r'+(k.r+1)+'c'+(k.c+1),kb=(k.bt==null?M.bt:k.bt),ext=Math.max(kb,1);
    Object.assign(k.rect,{x,y,w:w+ext,h:h+ext});k.rect.p.id=tag+'_rect';k.rect.p.border_thickness=kb;
    if(k.lbl){const q=k.ins;Object.assign(k.lbl,q?{x:x+q.l,y:y+q.t,w:Math.max(1,w-q.l-q.r),h:Math.max(1,h-q.t-q.b)}:{x,y,w,h});k.lbl.p.id=tag+'_lbl';if(!k.lbl.p.property&&k.lbl.p.nodatatext==='No Data')k.lbl.p.nodatatext=''}
-   Object.keys(k.lines||{}).filter(sd=>sd[0]!=='x').forEach(sd=>{const o=k.lines[sd],t=o.t,g=sd==='l'?{x,y,w:t,h}:sd==='r'?{x:x+w-t,y,w:t,h}:sd==='t'?{x,y,w,h:t}:{x,y:y+h-t,w,h:t};/* v1.83: the line stays INSIDE its cell (thickness grows inward), no overhang */
+   Object.keys(k.lines||{}).filter(sd=>sd[0]!=='x'&&sd[0]!=='f').forEach(sd=>{const o=k.lines[sd],t=o.t,lw=w+(!kb&&(!g0||k.c+k.cs===M.cols.length)?ext:0),lh=h+(!kb&&(!g0||k.r+k.rs===M.rows.length)?ext:0),g=sd==='l'?{x,y,w:t,h:lh}:sd==='r'?{x:x+lw-t,y,w:t,h:lh}:sd==='t'?{x,y,w:lw,h:t}:{x,y:y+lh-t,w:lw,h:t};/* v1.83: the line stays INSIDE its cell (thickness grows inward), no overhang */
+    if(FR&&(sd==='t'||sd==='b')&&(sd==='t'?k.r===0:k.r+k.rs===M.rows.length)){const cut=FR;
+     if(k.c===0){g.x+=cut;g.w-=cut}if(k.c+k.cs===M.cols.length)g.w-=cut}
+    if(FR&&(sd==='l'||sd==='r')&&(sd==='l'?k.c===0:k.c+k.cs===M.cols.length)){const cut=FR;
+     if(k.r===0){g.y+=cut;g.h-=cut}if(k.r+k.rs===M.rows.length)g.h-=cut}
     Object.assign(o.e,g);o.e.p.id=tag+'_b'+sd;o.e.p.border_thickness=0;live.add(o.e)});
-   const fx=squareInner(M,k,TR);fx.forEach(e=>live.add(e));
+   if(F&&F.t>0&&k.r===0&&k.c===0){const t=F.t,e=old&&old.type==='multistaterectangle'?old:mkLine(F.color),end=Math.max(kb,1)-Math.max(0,M.gap||0);
+    /* the frame is one rounded Color Rectangle BEHIND the cells, t px larger on every side: only that ring stays visible */
+    Object.assign(e,{x:x-t,y:y-t,w:Math.round(M.x0+X[M.cols.length])-x+end+2*t,h:Math.round(M.y0+Y[M.rows.length])-y+end+2*t});
+    Object.assign(e.p,{id:tag+'_bfa',color1:F.color,border_color:F.color,border_thickness:t,corner_radius:FR?Math.round(FR+t/2):0,opacity:100});
+    e.p.digitaltransform=[{state:'',_nodata:true,color1:F.color}];k.lines.fa={e,t};live.add(e)}
+   const sec=M.cells.filter(q=>(q.r===0)===(k.r===0)),kr=cornerCells(M).includes(k)&&!(sec.length>cornerCells(M).filter(q=>(q.r===0)===(k.r===0)).length&&sec.every(q=>radiusOf(q)))?radiusOf(k):0;
+   const fx=squareInner(M,k,kr);fx.forEach(e=>live.add(e));
    [k.rect,k.lbl,...Object.values(k.lines||{}).map(o=>o.e)].forEach(e=>{if(e&&!S.els.includes(e))S.els.push(e)});
    /* fillers sit directly above their Color Rectangle, below border lines and text */
    fx.forEach(e=>S.els.splice(S.els.indexOf(e),1));S.els.splice(S.els.indexOf(k.rect)+1,0,...fx)});
+  /* side lines go above every cell of the table, so a neighbour cell never covers the 1px overlap (no seams between cells) */
+  const top=[false,true].flatMap(fr=>M.cells.flatMap(k=>Object.keys(k.lines||{}).filter(sd=>sd[0]!=='x'&&sd!=='fa'&&(sd[0]==='f')===fr).map(sd=>k.lines[sd].e)));
+  if(top.length){top.forEach(e=>{const i=S.els.indexOf(e);if(i>=0)S.els.splice(i,1)});
+   const own=new Set(M.cells.flatMap(k=>[k.rect,k.lbl]));let at=0;S.els.forEach((e,i)=>{if(own.has(e))at=i+1});S.els.splice(at,0,...top)}
+  {const fe=M.cells.map(k=>k.lines&&k.lines.fa&&k.lines.fa.e).find(Boolean);
+   if(fe){S.els.splice(S.els.indexOf(fe),1);const own=new Set(M.cells.flatMap(k=>[k.rect,k.lbl]));S.els.splice(S.els.findIndex(e=>own.has(e)),0,fe)}}
   (removed||[]).forEach(e=>{const i=S.els.indexOf(e);if(i>=0)S.els.splice(i,1)});
-  for(let i=S.els.length-1;i>=0;i--){const e=S.els[i],q=e&&e.p&&LRE.exec(e.p.id||'');if(q&&q[1]===M.prefix&&e.type==='multistaterectangle'&&!live.has(e))S.els.splice(i,1)}}
+  for(let i=S.els.length-1;i>=0;i--){const e=S.els[i],q=e&&e.p&&LRE.exec(e.p.id||'');if(q&&q[1]===M.prefix&&(e.type==='multistaterectangle'||e.type==='rectangleframe')&&!live.has(e))S.els.splice(i,1)}}
  const uids=L=>L.flatMap(k=>[k.rect.uid,k.lbl&&k.lbl.uid,...Object.values(k.lines||{}).map(o=>o.e.uid)]).filter(Boolean);
  /* Table Radius stays on the outer corner cells when rows / columns are added or deleted */
  const cornerCells=M=>M.cells.filter(k=>(k.r===0||k.r+k.rs===M.rows.length)&&(k.c===0||k.c+k.cs===M.cols.length));
@@ -5199,6 +5221,9 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
   _insC(after){run((M,R)=>{const g=cover(M),at=after?R.c2+1:R.c1,t=after?R.c2:R.c1,w=M.cols[t];
    M.cells.forEach(k=>{if(k.c>=at)k.c++;else if(k.c+k.cs>at)k.cs++});M.cols.splice(at,0,w);const g2=cover(M),add=[];
    for(let r=0;r<M.rows.length;r++){if(g2[r][at])continue;const tp=g[r][t];if(!tp)continue;const n=newCell(r,at,tp);if(r>0&&n.lbl)n.lbl.p.text='Text';M.cells.push(n);add.push(n)}
+   /* header names follow the column position: empty and default "Column X" headers are (re)named, typed names are kept */
+   const letter=i=>{let t='',k=i+1;while(k>0){t=String.fromCharCode(65+(k-1)%26)+t;k=Math.floor((k-1)/26)}return t};
+   M.cells.forEach(k=>{const l=k.lbl;if(k.r===0&&l&&l.type==='textlabel'&&!l.p.property&&/^(Column [A-Z]+)?$/.test(String(l.p.text||'')))l.p.text='Column '+letter(k.c)});
    return uids(add)})},
   grd(){run((M,R,rm)=>{const n=R.r2-R.r1+1;if(M.rows.length<=n){toast('A table needs at least one row');return false}
    M.cells=M.cells.filter(k=>{const o=Math.max(0,Math.min(k.r+k.rs-1,R.r2)-Math.max(k.r,R.r1)+1),ns=k.rs-o;if(ns<=0){rm.push(k.rect,k.lbl);return false}
@@ -5231,7 +5256,12 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
   _sz(d){run(M=>{selCells(M).forEach(k=>{if(k.lbl)k.lbl.p.fontsize=Math.max(6,(+k.lbl.p.fontsize||13)+d)})})},
   ghd(){run(M=>{M.cells.filter(k=>k.r===0).forEach(k=>{k.rect.p.color1='#1e40af';const n=(k.rect.p.digitaltransform||[]).find&&(k.rect.p.digitaltransform||[]).find(s=>s&&s._nodata);if(n)n.color1='#1e40af';
     if(k.lbl){k.lbl.p.fontcolor='#ffffff';if(!String(k.lbl.p.fontstyle||'').includes('B'))k.lbl.p.fontstyle=String(k.lbl.p.fontstyle||'')+'B'}})})},
-  gbp(){run(M=>{M.cells.forEach(k=>{if(k.bt>0||!Object.keys(k.lines||{}).length)k.bt=Math.min(8,(k.bt||0)+1)});M.bt=Math.min(8,M.bt+1)},false)},gbm(){run(M=>{M.cells.forEach(k=>{if(k.bt>0)k.bt=Math.max(0,k.bt-1)});M.bt=Math.max(0,M.bt-1)},false)}};
+  gbp(){ops._bw(1)},gbm(){ops._bw(-1)},
+  /* one step thicker / thinner for every cell: its side line (Left / Top / Right / Bottom) when it has one, else its own border */
+  _bw(d){run(M=>{M.cells.forEach(k=>{const side=['l','t','r','b'].filter(x=>(k.lines||{})[x]);
+    if(side.length){side.forEach(x=>{const o=k.lines[x],t=Math.min(20,o.t+d);if(t>0)o.t=t;else delete k.lines[x]})}
+    else{const p=k.rect.p;if(d>0&&!k.bt&&String(p.border_color||'')===String(p.color1||''))p.border_color='#000000';k.bt=Math.max(0,Math.min(8,(k.bt||0)+d))}});
+   M.bt=Math.max(0,Math.min(8,M.bt+d))},false)}};
  Object.assign(CMD,ops);
  window.__tbl={cornerCells,RE,LRE,mkLine,TBLT,selPrefix,model,emit,cover,range,hit,uids,selCells,newCell};
  RIB.gtable=[
@@ -5389,7 +5419,7 @@ body.tm-on #typebar{display:none!important}
  document.head.appendChild(st);
 
  /* ---------- helpers ---------- */
- const prefixOf=e=>{if(!e||!e.p)return null;const m=T.RE.exec(String(e.p.id||''));if(!m){const q=T.LRE.exec(String(e.p.id||''));return q&&e.type==='multistaterectangle'?q[1]:null}
+ const prefixOf=e=>{if(!e||!e.p)return null;const m=T.RE.exec(String(e.p.id||''));if(!m){const q=T.LRE.exec(String(e.p.id||''));return q&&(e.type==='multistaterectangle'||e.type==='rectangleframe')?q[1]:null}
   return((m[4]==='rect'&&e.type==='multistaterectangle')||(m[4]==='lbl'&&T.TBLT.has(e.type)))?m[1]:null};
  const axes=M=>{const X=[M.x0],Y=[M.y0];M.cols.forEach(w=>X.push(X[X.length-1]+w));M.rows.forEach(h=>Y.push(Y[Y.length-1]+h));return{X,Y}};
  const cellAt=(M,x,y)=>{const{X,Y}=axes(M);let best=null;
@@ -5447,7 +5477,7 @@ body.tm-on #typebar{display:none!important}
   if(TM.view&&!viewOK())TM.view=null;
   if(TM.edit){const ok=T.model(TM.edit)&&sel.every(u=>prefixOf(byUid(u))===TM.edit);if(!ok)TM.edit=null}
   const r=_rc.apply(this,arguments);
-  try{S.els.forEach(e=>{if(e.type==='multistaterectangle'&&e.p&&T.LRE.test(String(e.p.id||''))){const n=page.querySelector('.el[data-uid="'+e.uid+'"]');if(n)n.style.pointerEvents='none'}})}catch(x){}
+  try{S.els.forEach(e=>{if((e.type==='multistaterectangle'||e.type==='rectangleframe')&&e.p&&T.LRE.test(String(e.p.id||''))){const n=page.querySelector('.el[data-uid="'+e.uid+'"]');if(n)n.style.pointerEvents='none'}})}catch(x){}
   page.classList.toggle('tm-edit',!!TM.edit);page.classList.toggle('tm-view',!!(TM.view&&viewOK()));document.body.classList.toggle('tm-on',!!(TM.edit||(TM.view&&viewOK())));
   try{paintOverlay()}catch(x){try{__dbg(x)}catch(_){}}
   return r};
@@ -5470,7 +5500,7 @@ body.tm-on #typebar{display:none!important}
   window.tblDelContent=delContent;
   function cellLbls(){const pf=activePrefix();if(!pf)return[];const M=T.model(pf);if(!M)return[];return T.selCells(M).map(k=>k.lbl).filter(e=>e&&!e.locked)}
  function replaceCells(t){{const pf=activePrefix(),M=pf&&T.model(pf);if(M){const miss=T.selCells(M).filter(k=>!k.lbl&&!k.rect.locked);
-    if(miss.length){miss.forEach(k=>{const l=mkEl('textlabel',0,0);Object.assign(l.p,{text:'',fontsize:13,fontcolor:'#111827',textalign:'Center',margin:8,has_border:false,is_label:true,nodatatext:''});k.lbl=l});T.emit(M)}}}
+    if(miss.length){miss.forEach(k=>{const l=mkEl('textlabel',0,0);Object.assign(l.p,{text:'',fontsize:13,fontcolor:'#111827',textalign:'Center',margin:8,has_border:false,is_label:k.r===0,nodatatext:''});k.lbl=l});T.emit(M)}}}
    const L=cellLbls();if(!L.length){toast('Select table cells first');return}
   const n=L.length;replaceType(L,t);if(t==='valuecommand'){L.forEach(e=>{e.p.button_width=30});commit();refresh()}toast(n+' cell'+(n>1?'s':'')+' changed to '+(TNAME[t]||t));return true}
  window.tblReplaceDlg=function(){if(!activePrefix()){toast('Select table cells first');return}
@@ -5687,6 +5717,7 @@ function tblAskSize(x,y){
     Header = row 1, Body = the other rows. Every value is written to the Color Rectangle / content cells of that part, so the table stays a plain grid of native cells.
     Border Style: None / All (the Color Rectangle's own border) / Left / Top / Right / Bottom (a thin Color Rectangle of the chosen colour and thickness on that side of every cell). */
  OPEN.add('Header');OPEN.add('Body');OPEN.add('Table');
+ const FMEM={},readFrame=M=>{for(const k of M.cells)for(const d of ['fa','fl','ft','fr','fb']){const o=(k.lines||{})[d];if(o)return{t:o.t,color:hx6(o.e.p.border_color||o.e.p.color1)}}return null};
  const SIDES={left:'l',top:'t',right:'r',bottom:'b'},SIDEN={l:'left',t:'top',r:'right',b:'bottom'},BMEM={},ZEB={};
  const secCells=(M,s)=>M.cells.filter(k=>s==='h'?k.r===0:k.r>0).sort((a,b)=>a.r-b.r||a.c-b.c);
  const hx6=v=>/^#[0-9a-f]{6}$/i.test(String(v||''))?String(v):'#000000';
@@ -5708,12 +5739,15 @@ function tblAskSize(x,y){
   let st=cur.style,color=cur.color,t=cur.t;
   if(prop==='style')st=v;else if(prop==='color')color=v;else if(prop==='t')t=Math.max(1,Math.min(20,Math.round(v)||1));
   mem.color=color;mem.t=t;
-  L.forEach(k=>{const old=k.lines||{};k.lines={};
+  L.forEach(k=>{const old=k.lines||{};k.lines={};Object.keys(old).forEach(d=>{if(d[0]==='f')k.lines[d]=old[d]});
    if(st==='all'){k.bt=t;k.rect.p.border_color=color;k.rect.p.border_thickness=t}
    else{k.bt=0;k.rect.p.border_thickness=0;k.rect.p.border_color=k.rect.p.color1;if(st!=='none'){const sd=SIDES[st],o=old[sd]||{e:T.mkLine(color)};o.t=t;setC1(o.e,color);k.lines[sd]=o}}})}
  function tblSet(key,v,done){const v0=TM.view;if(!v0)return;const pf=v0.prefix,M=T.model(pf);if(!M)return;
   const parts=key.split('.'),s=parts[0],prop=parts.slice(1).join('.');if(key==='t.gap')M.gap=Math.max(0,Math.min(20,Math.round(v)||0));
   if(key==='t.radius')T.cornerCells(M).forEach(k=>{k.rect.p.corner_radius=Math.max(0,Math.min(200,Math.round(v)||0))});
+  if(key==='t.fw'||key==='t.fc'){const cur=readFrame(M)||{t:0,color:FMEM[pf]||'#1e293b'};
+   if(key==='t.fw')cur.t=Math.max(0,Math.min(20,Math.round(v)||0));else{cur.color=v;if(!cur.t)cur.t=2}
+   FMEM[pf]=cur.color;M.frame=cur}
   const L=s==='t'?[1]:secCells(M,s);if(!L.length)return;
   if(s==='t'){}
   else if(prop.indexOf('bd.')===0)setBorder(M,s,prop.slice(3),v,pf);
@@ -5743,7 +5777,7 @@ function tblAskSize(x,y){
    bdr=(s,b)=>sel('Border Style',s+'.bd.style',b.style,BS)+col('Border Color',s+'.bd.color',b.color)+num('Border Thickness',s+'.bd.t',b.t,1,20),
    txt=(s,o)=>col('Font Color',s+'.fcolor',o.fcolor)+num('Font Size',s+'.fsize',o.fsize,6,200)+(s==='h'?chk('Bold',s+'.bold',o.bold):'')+sel('Text Alignment',s+'.align',o.align,AL),
    H=readSec(M,'h',pf),B=readSec(M,'b',pf);
-  let h=`<details data-g="Table"${OPEN.has('Table')?' open':''}><summary>Table</summary><div>${num('Cell Gap (px)','t.gap',M.gap||0,0,20)}${num('Table Radius (px)','t.radius',+((T.cornerCells(M)[0]||{rect:{p:{}}}).rect.p.corner_radius)||0,0,200)}</div></details>`;
+  let h=`<details data-g="Table"${OPEN.has('Table')?' open':''}><summary>Table</summary><div>${num('Cell Gap (px)','t.gap',M.gap||0,0,20)}${num('Table Radius (px)','t.radius',+((T.cornerCells(M)[0]||{rect:{p:{}}}).rect.p.corner_radius)||0,0,200)}${num('Frame Thickness (px)','t.fw',(readFrame(M)||{t:0}).t,0,20)}${col('Frame Color','t.fc',(readFrame(M)||{color:FMEM[pf]||'#1e293b'}).color)}</div></details>`;
   if(H)h+=`<details data-g="Header"${OPEN.has('Header')?' open':''}><summary>Header</summary><div>${col('Header Background','h.back',H.back)}${txt('h',H)}${num('Corner Radius','h.radius',H.radius,0,200)}${bdr('h',H.bd)}</div></details>`;
   if(B)h+=`<details data-g="Body"${OPEN.has('Body')?' open':''}><summary>Body</summary><div>${col('Color 1 (Background)','b.back',B.back)}${col('Color 2 (gradient)','b.c2',B.c2||'#16a34a')}${sel('Color Style','b.cs',B.cs,CS)}${num('Gradient Angle','b.angle',B.angle,-360,360)}${num('Corner Radius','b.radius',B.radius,0,200)}${rng('Opacity','b.opacity',B.opacity)}${chk('Striped Rows','b.zebra',B.zebra)}${col('Stripe Color','b.stripe',B.stripe)}${txt('b',B)}${bdr('b',B.bd)}</div></details>`;
   return h}
