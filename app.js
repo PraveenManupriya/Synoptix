@@ -318,7 +318,8 @@ function evalCell(e,r,c,d=0){const T=e.p.tcells,cell=T[r]&&T[r][c];if(!cell)retu
   const fl=a=>a.flat(9).filter(x=>typeof x=='number'),fns={SUM:(...a)=>sum(fl(a)),AVERAGE:(...a)=>{a=fl(a);return a.length?sum(a)/a.length:0},AVG:(...a)=>fns.AVERAGE(...a),MIN:(...a)=>Math.min(...fl(a)),MAX:(...a)=>Math.max(...fl(a)),COUNT:(...a)=>fl(a).length,ROUND:(x,n=0)=>Math.round(x*10**n)/10**n,ABS:Math.abs};
   const r2=new Function(...Object.keys(fns),'return ('+f.replace(/%/g,'/100')+')')(...Object.values(fns));return typeof r2=='number'?(isFinite(r2)?Math.round(r2*1e6)/1e6:'#DIV/0'):String(r2)}catch{return'#ERR'}}
 function tableHTML(e,edit){tblFix(e.p);const p=e.p,T=p.tcells,bt=p.show_grid===false?0:(+p.border_thickness||0),bc=esc(p.border_color||'#94a3b8'),pad=+p.cell_padding||0,va={Top:'top',Bottom:'bottom'}[p.valign]||'middle';
- let h=`<table class="tb${edit?' ted':''}" style="width:${sum(p.tcols)}px;background:${esc(p.back_color||'#fff')};${FS(p)}"><colgroup>${p.tcols.map(w=>`<col style="width:${w}px">`).join('')}</colgroup>`;
+ const __tr=Math.max(0,+p.rect_corner_radius||0),__to=(p.rect_opacity===undefined||p.rect_opacity===''||!Number.isFinite(+p.rect_opacity))?100:Math.max(0,Math.min(100,+p.rect_opacity));
+ let h=`<table class="tb${edit?' ted':''}" style="width:${sum(p.tcols)}px;background:${esc(p.back_color||'#fff')};${FS(p)}${__tr?`clip-path:inset(0 round ${__tr}px);`:''}${__to<100?`opacity:${__to/100};`:''}"><colgroup>${p.tcols.map(w=>`<col style="width:${w}px">`).join('')}</colgroup>`;
  T.forEach((row,r)=>{h+=`<tr style="height:${p.trows[r]}px">`;row.forEach((c,ci)=>{if(c.hid)return;const hd=p.header_row&&r==0;
   const bg=c.bg||(hd?p.header_back:(p.zebra&&r%2==(p.header_row?0:1)&&!(hd)?p.zebra_color:'')),col=c.c||(hd?p.header_fontcolor:''),bold=c.b||(hd&&p.header_bold);
   const st=`border:${bt}px solid ${bc};padding:0 ${pad}px;vertical-align:${va};text-align:${(c.al||p.textalign||'Left').toLowerCase()};${bg?`background:${esc(bg)};`:''}${col?`color:${esc(col)};`:''}${bold?'font-weight:700;':''}${c.i?'font-style:italic;':''}${c.u?'text-decoration:underline;':''}${+c.fs?`font-size:${+c.fs}px;`:''}`;
@@ -338,7 +339,14 @@ function inner(e){tbSync(e);const p=eff(e),R=rtOf(e),bt=+p.border_thickness||0,_
   return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect x="0" y="0" width="${W}" height="${H}" fill="${esc(p.background_color||'#e2e8f0')}" ${bd}/><rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" fill="${esc(p.fill_color||'#22c55e')}"/></svg>`};
  switch(t){
  case'textlabel':return`<div class="fld" style="${fieldCss}">${esc(tlText(e,p))}</div>`;
- case'analogtext':if(!preview||!ptParse(p.property)[0])return`<div class="fld" style="${fieldCss}">Text</div>`;return`<div class="fld" style="${fieldCss}font-family:ui-monospace,monospace">${simNum(e,p).toFixed(Number.isFinite(+p.rounding)?Math.max(0,Math.min(8,+p.rounding)):1)}${isOn(p.has_units)?' '+esc(p.units||''):''}</div>`;
+ case'analogtext':{if(!preview||!ptParse(p.property)[0])return`<div class="fld" style="${fieldCss}">Text</div>`;
+  /* v1.99: No-Data text, Overflow / Underflow text + font colour (value above Max Input / below Min Input) and Min / Max Display (Input range shown as Display range) */
+  const q=ptParse(p.property)[0],v=simNum(e,p),mn=parseFloat(p.min_input),mx=parseFloat(p.max_input),dg=Number.isFinite(+p.rounding)?Math.max(0,Math.min(8,+p.rounding)):1;let txt,col='';
+  if(window.pvNoData&&window.pvNoData(q))txt=esc(p.nodatatext||'No Data');
+  else if(Number.isFinite(mx)&&v>mx&&String(p.overflow_text||'')!==''){txt=esc(p.overflow_text);col=p['analog.overflow.fontcolor']||''}
+  else if(Number.isFinite(mn)&&v<mn&&String(p.underflow_text||'')!==''){txt=esc(p.underflow_text);col=p['analog.underflow.fontcolor']||''}
+  else{let d=v;const a=parseFloat(p.min_output),b=parseFloat(p.max_output);if(Number.isFinite(mn)&&Number.isFinite(mx)&&mx!==mn&&Number.isFinite(a)&&Number.isFinite(b))d=a+(v-mn)*(b-a)/(mx-mn);txt=d.toFixed(dg)+(isOn(p.has_units)?' '+esc(p.units||''):'')}
+  return`<div class="fld" style="${fieldCss}font-family:ui-monospace,monospace${col?';color:'+esc(col):''}">${txt}</div>`}
  case'digitaltext':return`<div class="fld" style="${fieldCss}">${esc(p.text||'State')}${isOn(p.has_units)?' '+esc(p.units||''):''}</div>`;
  case'table':return tableHTML(e,RT.tedit==e.uid);
  case'multistaterectangle':return shape(e,p,'rect');case'rectangleframe':return shape(e,p,'rect',1);
@@ -352,9 +360,10 @@ function inner(e){tbSync(e);const p=eff(e),R=rtOf(e),bt=+p.border_thickness||0,_
  case'knobcontrol':return dial(true);case'analogdial':return dial(false);
  case'analogwedge':{const a0=+p.min_angle||-135,a1=+p.max_angle||135,k=a0+(a1-a0)*anaFrac(e,p);return`<svg viewBox="0 0 100 100"><path d="${sector(50,50,46,a0,a1)}" fill="${esc(p.background_color||'#e2e8f0')}" stroke="${esc(p.border_color||'#475569')}" stroke-width="${bt}"/><path d="${sector(50,50,46,a0,k)}" fill="${esc(p.fill_color||'#22c55e')}"/></svg>`}
  case'analogfill':return fillBar(false);case'analogfillslider':return fillBar(true);
- case'slidercontrol':case'verticalslidercontrol':{const v=t=='verticalslidercontrol',W=e.w,H=e.h,tk=+p.thumb_thickness||10,tp=anaFrac(e,p,.35);let s;
-  if(!v){const y=H/2;s=`<rect x="6" y="${y-3}" width="${W-12}" height="6" rx="3" fill="${esc(p.back_color)}"/>`;for(let i=0;i<=(+p.tick_count||0);i++){const x=6+(W-12)*i/Math.max(+p.tick_count,1);s+=`<line x1="${x}" x2="${x}" y1="${y+6}" y2="${y+12}" stroke="${esc(p.tick_color)}"/>`}s+=`<rect x="${6+(W-12)*anaFrac(e,p)-tk/2}" y="${y-12}" width="${tk}" height="24" rx="${p.thumb_style=='Pointy'?0:3}" fill="${esc(p.thumb_color)}"/>`}
-  else{const x=W/2;s=`<rect x="${x-3}" y="6" width="6" height="${H-12}" rx="3" fill="${esc(p.back_color)}"/>`;for(let i=0;i<=(+p.tick_count||0);i++){const y=6+(H-12)*i/Math.max(+p.tick_count,1);s+=`<line y1="${y}" y2="${y}" x1="${x+6}" x2="${x+12}" stroke="${esc(p.tick_color)}"/>`}s+=`<rect y="${6+(H-12)*tp-tk/2}" x="${x-12}" height="${tk}" width="24" rx="3" fill="${esc(p.thumb_color)}"/>`}
+ case'slidercontrol':case'verticalslidercontrol':{const v=t=='verticalslidercontrol',W=e.w,H=e.h,tk=+p.thumb_thickness||10,tp=anaFrac(e,p,.35),mL=Math.max(0,+p.left_margin||0),mT=Math.max(0,+p.top_margin||0);let s;
+  /* v1.99: Left / Top Margin move the track in from the left / top edge (horizontal: track start and height position; vertical: track start and sideways position) */
+  if(!v){const y=Math.min(H-12,H/2+mT),x0=6+Math.min(mL,Math.max(0,W-32)),len=W-6-x0;s=`<rect x="${x0}" y="${y-3}" width="${len}" height="6" rx="3" fill="${esc(p.back_color)}"/>`;for(let i=0;i<=(+p.tick_count||0);i++){const x=x0+len*i/Math.max(+p.tick_count,1);s+=`<line x1="${x}" x2="${x}" y1="${y+6}" y2="${y+12}" stroke="${esc(p.tick_color)}"/>`}s+=`<rect x="${x0+len*anaFrac(e,p)-tk/2}" y="${y-12}" width="${tk}" height="24" rx="${p.thumb_style=='Pointy'?0:3}" fill="${esc(p.thumb_color)}"/>`}
+  else{const x=Math.min(W-12,W/2+mL),y0=6+Math.min(mT,Math.max(0,H-32)),len=H-6-y0;s=`<rect x="${x-3}" y="${y0}" width="6" height="${len}" rx="3" fill="${esc(p.back_color)}"/>`;for(let i=0;i<=(+p.tick_count||0);i++){const y=y0+len*i/Math.max(+p.tick_count,1);s+=`<line y1="${y}" y2="${y}" x1="${x+6}" x2="${x+12}" stroke="${esc(p.tick_color)}"/>`}s+=`<rect y="${y0+len*tp-tk/2}" x="${x-12}" height="${tk}" width="24" rx="3" fill="${esc(p.thumb_color)}"/>`}
   return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`}
  case'rotor':{const n=Math.max(1,+p.blades||4),r=(+p.radius_percentage||90)/2;let b='';for(let i=0;i<n;i++)b+=`<ellipse cx="50" cy="${50-r/2}" rx="${Math.min(14,r*.3)}" ry="${r/2}" fill="${esc(i%2?p.blade_color2:p.blade_color1)}" transform="rotate(${360/n*i} 50 50)"/>`;
   return`<svg viewBox="0 0 100 100" style="opacity:${opa(p.opacity)}"><circle cx="50" cy="50" r="48" fill="${esc(p.back_color||'#e2e8f0')}"/><g class="rot" style="transform-origin:50px 50px;${rotorAnim(p.rotation_time)}${rotorOn(e,p)===false?';animation:none':''}">${b}</g><circle cx="50" cy="50" r="4" fill="#334155"/></svg>`}
@@ -382,7 +391,15 @@ function autoFitPage(){ /* canvas = the whole work area (at least as big as the 
  const w=Math.max(Math.floor(vw/z),Math.ceil(mx)+100),h=Math.max(Math.floor(vh/z),Math.ceil(my)+100);
  if(P.w!==w||P.h!==h){P.w=w;P.h=h}}
 function safeInner(e){try{return inner(e)}catch(err){console.warn('[render]',e&&e.type,err);return`<div style="font:11px sans-serif;color:#b91c1c;background:#fee2e2;border:1px dashed #b91c1c;width:100%;height:100%;overflow:hidden;padding:2px">⚠ ${esc(e&&e.type)}: render error</div>`}}
-function renderCanvas(){autoFitPage();
+/* Table Radius fillers copy the colour / border colour / opacity of their corner cell, however the cell was recoloured */
+function syncFillers(){const base=new Map(),fx=[];S.els.forEach(e=>{const m=/^(.*_r\d+c\d+)_(rect|bx\d+)$/.exec(e.p.id||'');if(!m||e.type!=='multistaterectangle')return;if(m[2]==='rect')base.set(m[1],e);else fx.push([m[1],e])});
+ fx.forEach(([k,e])=>{const b=base.get(k);if(!b)return;const q=b.p;
+  e.p.border_thickness=0;
+  if((+q.border_thickness||0)>0&&+/\d+$/.exec(e.p.id)[0]%2){Object.assign(e.p,{color1:q.border_color,border_color:q.border_color,opacity:q.opacity});return}
+  /* fill pieces also take the cell's point, states and 2nd colour, so they change together with it (Preview and server) */
+  ['color1','color2','opacity','property','can_blink','digitaltransform','editor.visible'].forEach(n=>{if(q[n]===undefined)delete e.p[n];else e.p[n]=q[n]&&typeof q[n]==='object'?JSON.parse(JSON.stringify(q[n])):q[n]});
+  e.p.border_color=q.color1})}
+function renderCanvas(){syncFillers();autoFitPage();
  page.classList.toggle('grid',false);const g=S.page.gs||10;page.style.cssText=`width:${S.page.w}px;height:${S.page.h}px;transform:scale(${S.zoom});background-color:${S.page.bg||'var(--paper,#ffffff)'}${/^#[0-9a-f]{6}$/i.test(S.page.bg||'')?';--cell-ink:'+((h=>(.299*parseInt(h.slice(1,3),16)+.587*parseInt(h.slice(3,5),16)+.114*parseInt(h.slice(5,7),16))/255)(S.page.bg)<.5?'#e6ebf5':'#111827'):''}`+(S.page.grid?`;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:${g}px ${g}px`:'');
  sizer.style.width=S.page.w*S.zoom+'px';sizer.style.height=S.page.h*S.zoom+'px';
  const reuse=!preview&&!RT.tedit,oldNodes=[...page.children].filter(n=>n.classList&&n.classList.contains('el')),oldBy=new Map();oldNodes.forEach(n=>oldBy.set(n.dataset.uid,n));
@@ -421,8 +438,8 @@ function grpBounds(){const L=grpEls();if(L.length<2)return null;const x0=Math.mi
 function grpPaint(){const g=page.querySelector('.grp'),b=grpBounds();if(!g)return;if(!b){g.style.display='none';return}g.style.cssText+=`;display:block;position:absolute;left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;border:1px dashed var(--acc);pointer-events:none;z-index:5`}
 function paintSelFast(){const S2=new Set(sel.map(String));if(window.__ELN)window.__ELN.forEach((n,u)=>{const on=S2.has(u);if(n.classList.contains('sel')!==on){n.classList.toggle('sel',on);n._sig=null}})}
 function refresh(){renderCanvas();renderPane();renderRibbon();status()}
-function liveUpdate(e){const n=(window.__ELN&&window.__ELN.get(String(e.uid)))||page.querySelector(`.el[data-uid="${e.uid}"]`);if(!n||!n.isConnected)return renderCanvas();n._sig=null;n.style.left=e.x+'px';n.style.top=e.y+'px';n.style.width=e.w+'px';n.style.height=e.h+'px';n.style.transform=`rotate(${e.rot}deg)`;const i=n.querySelector('.in');if(i)i.innerHTML=safeInner(e)}
-const TBLM=/_r\d+c\d+_(?:rect|lbl|b[ltrb])$/;
+function liveUpdate(e){const fm=/^(.*_r\d+c\d+)_rect$/.exec(e.p.id||'');if(fm){syncFillers();S.els.forEach(f=>{if(String(f.p.id||'').startsWith(fm[1]+'_bx'))liveUpdate(f)})}const n=(window.__ELN&&window.__ELN.get(String(e.uid)))||page.querySelector(`.el[data-uid="${e.uid}"]`);if(!n||!n.isConnected)return renderCanvas();n._sig=null;n.style.left=e.x+'px';n.style.top=e.y+'px';n.style.width=e.w+'px';n.style.height=e.h+'px';n.style.transform=`rotate(${e.rot}deg)`;const i=n.querySelector('.in');if(i)i.innerHTML=safeInner(e)}
+const TBLM=/_r\d+c\d+_(?:rect|lbl|b(?:[ltrb]|x\d+))$/;
 function cellsLabel(){const n=S.els.length;let m=0;for(const e of S.els)if(TBLM.test((e.p&&e.p.id)||''))m++;const t=n-m;return m?(t?`${t} ${t==1?'cell':'cells'} (+${m} table ${m==1?'cell':'cells'})`:`${m} table ${m==1?'cell':'cells'}`):`${n} ${n==1?'cell':'cells'}`}
 function status(){const s=selEls();$('#s1').textContent=`${cellsLabel()} · ${sel.length} selected`+(s.length==1?` · ${NAMES[s[0].type]||s[0].type} "${s[0].p.id}" (${Math.round(s[0].x)}, ${Math.round(s[0].y)}) ${Math.round(s[0].w)}×${Math.round(s[0].h)}`:'')+(preview?' · PREVIEW — click shapes/buttons to change state':'')+(RT.tedit?' · EDITING TABLE CELLS (Esc to finish)':'');$('#s2').textContent=fileName}
 // ----- table selection painting -----
@@ -795,8 +812,9 @@ function openSelMenu(e,node){
  closeSelMenu();const L=itemsOf(e.p.item_list);if(!L.length){toast('No items defined');return}
  const box=node.querySelector('.selbox')||node,r=box.getBoundingClientRect(),m=document.createElement('div');m.id='selmenu';
  m.style.cssText='position:fixed;z-index:99999;left:'+r.left+'px;top:'+r.bottom+'px;min-width:'+Math.max(r.width,80)+'px;max-height:240px;overflow:auto;background:#fff;color:#111827;border:1px solid #6b7280;border-radius:4px;box-shadow:0 6px 18px #0004;font:13px system-ui,Segoe UI,sans-serif';
+ const p=e.p,B=fsHas(p.fontstyle,'B','bold');if(p.fontfamily)m.style.fontFamily=p.fontfamily+',sans-serif';if(B)m.style.fontWeight='700';if(fsHas(p.fontstyle,'I','italic'))m.style.fontStyle='italic';if(fsHas(p.fontstyle,'U','underline'))m.style.textDecoration='underline';
  const cur=selShown(e,L);
- L.forEach((it,i)=>{const[lk,vk]=itemKeys(it),d=document.createElement('div');d.textContent=it[lk]??'';d.title=String(it[vk]??'');d.style.cssText='padding:5px 10px;cursor:pointer;white-space:nowrap'+(i==cur?';background:#dbeafe;font-weight:600':'');
+ L.forEach((it,i)=>{const[lk,vk]=itemKeys(it),d=document.createElement('div');d.textContent=it[lk]??'';d.title=String(it[vk]??'');d.style.cssText='padding:5px 10px;cursor:pointer;white-space:nowrap'+(i==cur?';background:#dbeafe'+(B?'':';font-weight:600'):'');
   d.onmouseenter=()=>{if(i!=cur)d.style.background='#f3f4f6'};d.onmouseleave=()=>{d.style.background=i==cur?'#dbeafe':''};
   d.onclick=()=>{const R=rtOf(e),pt=ptParseRaw(e.p.property)[0];R.sel=i;R.pend=undefined;closeSelMenu();if(pt&&window.pvPush)window.pvPush(pt,it[vk]);else toast('Map a Point Name to the Selection cell (Properties > Point Name)');renderCanvas()};m.appendChild(d)});
  document.body.appendChild(m);const mr=m.getBoundingClientRect();if(mr.bottom>innerHeight)m.style.top=Math.max(0,r.top-mr.height)+'px';
@@ -899,7 +917,7 @@ function dlgPolish(){
   bs.forEach(b=>{if(/^(ntDel|vClr)$/.test(b.id))b.classList.add('danger')});
  });
 }
-dlg.addEventListener('click',e=>{if(e.target==dlg||e.target.dataset.x)hideDlg()});
+dlg.addEventListener('click',e=>{if(e.target==dlg||e.target.closest('[data-x]'))hideDlg()});
 makeDraggable(box,box,'button',e=>{const h=e.target.closest&&e.target.closest('h3');return !!h&&h.parentNode===box});
 addEventListener('keydown',e=>{if(dlg.style.display=='flex')trapTab(e,box)},true);
 /* Arrange > Repeat Vertical / Horizontal: copies the selected cell(s) N times with a fixed gap */
@@ -1228,9 +1246,9 @@ function normalizeTemplates(raw){const arr=Array.isArray(raw)?raw:(raw&&(raw.tem
 // ---- Point Details Report (.xlsx) import: Equipment Template -> its points, type taken from Point Address ----
 const PT_OBJ={0:'AI',1:'AO',2:'AV',3:'DI',4:'DO',5:'DV',13:'MI',14:'MO',19:'MV'};
 function addrPointType(a){const p=String(a||'').trim().split(',').map(x=>x.trim());
- // BACnet style: F,<ip>,<port>,0,0,0,<x>,<device>,<object type>,<instance>,85,-1,0,0,0,0  (object type: 0 AI,1 AO,2 AV,3 DI,4 DO,5 DV,13 MI,14 MO,19 MV)
+ // BACnet style: F or I (I = IP address given in field 2),<ip>,<port>,0,0,0,<x>,<device>,<object type>,<instance>,85,-1,0,0,0,0  (object type: 0 AI,1 AO,2 AV,3 DI,4 DO,5 DV,13 MI,14 MO,19 MV)
  // The object type is the 8th field counted from the END of the address (works even if the fields at the start differ, e.g. an IP address in field 2).
- if(p[0]==='F'&&p.length>=8&&/^\d+$/.test(p[p.length-8]))return PT_OBJ[+p[p.length-8]]||null;
+ if(/^[FI]$/i.test(p[0])&&p.length>=8&&/^\d+$/.test(p[p.length-8]))return PT_OBJ[+p[p.length-8]]||null;
  // Older style: Name,Point,AV,1,N  (type written as letters; B* = binary -> D*)
  const m=p.find(x=>/^(AI|AO|AV|BI|BO|BV|DI|DO|DV|MI|MO|MV)$/i.test(x));
  if(m){const u=m.toUpperCase();return u[0]==='B'?'D'+u[1]:u}
@@ -1292,7 +1310,7 @@ function templatesFromSystemSheet(rows){
 // Non-BACnet addresses carry no object type. Instead of dropping those points, use a conservative guess and report how many were guessed.
 function addrGuessType(a,iface){const t=String(a||'').trim(),p=t.split(',').map(x=>x.trim());
  // BACnet Life Safety Point (21) / Life Safety Zone (22): fire-alarm panel status points -> DI
- if(p[0]==='F'&&p.length>=8&&/^(21|22)$/.test(p[p.length-8]))return'DI';
+ if(/^[FI]$/i.test(p[0])&&p.length>=8&&/^(21|22)$/.test(p[p.length-8]))return'DI';
  if(/^TCPIP:/i.test(t)||/:(HR|IR):/i.test(t))return /bool/i.test(t.split(':').pop())?'DI':'AI';   // Modbus register: bool -> DI, int16/float -> AI
  if(/^ERI/i.test(t))return'DI';                                                                // SiPass access-control events
  if(/^Camera,/i.test(t))return'DI';                                                            // CCTV connection status
@@ -1345,8 +1363,12 @@ function dlgObjType(){let kind='Equipment',q='',cur=S.page.objectType||'';
   const fin=()=>{S.page.objectType=cur;commit();hideDlg();renderObjBar();toast('Object type: '+cur)};
   $('#ook').onclick=fin;$('#onone').onclick=()=>{S.page.objectType='';commit();hideDlg();renderObjBar()};$('#osrv').onclick=()=>dlgSettings('Server')};draw()}
 // ---- point picker ----
-function pickPoints(o,cb){const T=curTemplate(),pts=T?T.points:[],filt=(o.filter||'').split(',').map(s=>s.trim()).filter(Boolean);let q='',chosen=new Set(),cur=-1,useF=filt.length&&pts.some(p=>filt.includes(p.type));
- const draw=()=>{const L=pts.map((p,i)=>({p,i})).filter(({p})=>(!useF||filt.includes(p.type))&&p.name.toLowerCase().includes(q));
+/* v1.99: the property type filters (AI,AO,DI,DO,TO,Value,Binary,Text) were written for the old object types and hid AV / DV / MI / MO / MV points - most of a Point Details Report - from the picker. A filter token now also accepts its value / multistate relatives: AI/AO/Value -> AV, DI/DO/Binary/Value -> DV, AI/DI -> MI, AO/DO/TO -> MO, any numeric or binary token -> MV. */
+const ptFiltOK=(filt,p)=>{if(!filt.length)return true;const has=(...a)=>a.some(x=>filt.includes(x)),c=ptCode(p);
+ if(filt.includes(p.type)||filt.includes(c))return true;
+ switch(c){case'AV':return has('AI','AO','Value');case'DV':return has('DI','DO','Binary','Value');case'MI':return has('AI','DI');case'MO':return has('AO','DO','TO');case'MV':return has('AI','AO','DI','DO','TO','Value','Binary');default:return false}};
+function pickPoints(o,cb){const T=curTemplate(),pts=T?T.points:[],filt=(o.filter||'').split(',').map(s=>s.trim()).filter(Boolean);let q='',chosen=new Set(),cur=-1,useF=filt.length&&pts.some(p=>ptFiltOK(filt,p));
+ const draw=()=>{const L=pts.map((p,i)=>({p,i})).filter(({p})=>(!useF||ptFiltOK(filt,p))&&p.name.toLowerCase().includes(q));
   showDlg(`<h3>${o.multi?'Add points':'Properties'}</h3><div class="objbar" style="border:0;padding:0 0 8px;background:none"><input id="pq" type="search" placeholder="Search points…" value="${esc(q)}">${filt.length?`<label style="white-space:nowrap"><input type="checkbox" id="pf" ${useF?'checked':''}> only ${esc(filt.join('/'))}</label>`:''}</div>
   ${T?`<div style="color:var(--mute);margin-bottom:4px;display:flex;justify-content:space-between;gap:8px"><span>Object type: <b>${esc(T.name)}</b></span><span id="pcnt">${L.length==pts.length?pts.length+' points':L.length+' of '+pts.length+' points'}${o.multi&&chosen.size?' · '+chosen.size+' selected':''}</span></div>`:`<p style="color:#b45309;margin:4px 0">No object type selected. <button class="b mini" id="pobj">Select object type…</button></p>`}
   <div class="ptl">${L.map(({p,i})=>`<div class="pr${chosen.has(i)||cur==i?' sel':''}" data-i="${i}">${o.multi?`<input type="checkbox" ${chosen.has(i)?'checked':''}>`:'<span></span>'}<span>${esc(p.name)}</span><span style="color:var(--mute)">(${esc(ptCode(p))})</span></div>`).join('')||'<div style="padding:8px;color:var(--mute)">No points.</div>'}</div>
@@ -1707,6 +1729,10 @@ function anaFrac(e,p,dflt=.65){const L=anaLive(p);if(!L)return dflt;let v=typeof
  let mn=parseFloat(p.min_input),mx=parseFloat(p.max_input);
  if(isDig(L.pt.type)){mn=0;mx=1}else{const r=window.pvRange?window.pvRange(L.pt):null;if(!Number.isFinite(mn))mn=r?r.min:SIM.min;if(!Number.isFinite(mx))mx=r?r.max:SIM.max}
  if(mx===mn)return dflt;return Math.max(0,Math.min(1,(v-mn)/(mx-mn)))}
+/* v1.99: Low Level % / High Level % - in Preview, when the live value is below / above the level, the cell's analog.underflow.* / analog.overflow.* properties replace the normal ones (indicator colour, fill colour, back colour ...) */
+const _effLv=eff;eff=function(e){const p=_effLv.apply(this,arguments);try{if(!preview)return p;const lo=String(p.low_level??'').trim(),hi=String(p.high_level??'').trim();if(lo===''&&hi==='')return p;
+  const f=anaFrac(e,p,-1);if(f<0)return p;const pc=f*100,use=pre=>{Object.keys(p).forEach(k=>{if(k.startsWith(pre)&&p[k]!==''&&p[k]!=null)p[k.slice(pre.length)]=p[k]})};
+  if(lo!==''&&Number.isFinite(+lo)&&pc<+lo)use('analog.underflow.');else if(hi!==''&&Number.isFinite(+hi)&&pc>+hi)use('analog.overflow.')}catch(x){__dbg(x)}return p};
 /* Rotor: spins only while its mapped point is non-zero (null = not live, keep default behaviour) */
 function rotorOn(e,p){const L=anaLive(p);if(!L)return null;const v=parseFloat(L.v);return Number.isFinite(v)?v!==0:!!L.v}
 function rotorAnim(v){const n=(v===''||v==null)?2:Number(v);if(!Number.isFinite(n))return'animation-duration:2s;animation-direction:reverse';if(n===0)return'animation:none';return`animation-duration:${Math.abs(n)}s;animation-direction:${n<0?'normal':'reverse'}`}
@@ -1872,7 +1898,7 @@ function dedupeNativeXml(xml){const removed=[];
   walk(d.documentElement);
   if(!removed.length)return{xml,removed};
   return{xml:new XMLSerializer().serializeToString(d.documentElement).replace(/\r?\n/g,'\r\n').replace(/\r\r/g,'\r'),removed}}catch(e){console.warn('[dupfix] xml',e);return{xml,removed}}}
-async function buildRtpage(){ensureNoImageResource();fixDuplicates();const z=new JSZip();const _lay=dedupeNativeXml(buildLayout());if(_lay.removed.length){console.warn('[dupfix] layout.xml duplicates removed:',_lay.removed);try{toast('Removed '+_lay.removed.length+' duplicate key(s): '+_lay.removed.slice(0,3).join(', ')+(_lay.removed.length>3?' …':''))}catch(_e){__dbg(_e)}}z.file('layout.xml',_lay.xml,{createFolders:false});z.file('configuration.xml',buildConfig(),{createFolders:false});z.file('resources/animations/',new Uint8Array(0),{dir:true,createFolders:false});/* desktop tool layout: only an animations/ folder entry, no 'resources/' or 'resources/images/' entries */
+async function buildRtpage(){syncFillers();ensureNoImageResource();fixDuplicates();const z=new JSZip();const _lay=dedupeNativeXml(buildLayout());if(_lay.removed.length){console.warn('[dupfix] layout.xml duplicates removed:',_lay.removed);try{toast('Removed '+_lay.removed.length+' duplicate key(s): '+_lay.removed.slice(0,3).join(', ')+(_lay.removed.length>3?' …':''))}catch(_e){__dbg(_e)}}z.file('layout.xml',_lay.xml,{createFolders:false});z.file('configuration.xml',buildConfig(),{createFolders:false});z.file('resources/animations/',new Uint8Array(0),{dir:true,createFolders:false});/* desktop tool layout: only an animations/ folder entry, no 'resources/' or 'resources/images/' entries */
  const _seenR=new Set();for(const[k,dir]of[['images','resources/images/'],['animations','resources/animations/']]){for(const[n,r]of Object.entries(RES[k])){if(k==='images'&&isNoImageName(n)&&n!==NO_IMAGE_RESOURCE)continue;const lk=n.toLowerCase();if(_seenR.has(lk)){console.warn('[dupfix] resource name differs only by case, skipped:',n);continue}_seenR.add(lk);z.file(dir+n,r.bytes,{createFolders:false})}}
  await sanitizeResources();z.file('thumbnail.png',(await makeThumb())||(await blankPng(320,200))||b642ab(TINY_PNG),{createFolders:false});{const _have=new Set(Object.keys(z.files).map(x=>x.toLowerCase()));for(const[n,b]of Object.entries(ZX.extra)){const ln=n.toLowerCase();if(_have.has(ln)||/^resources[\/\\]/.test(ln)||ln==='layout.xml'||ln==='configuration.xml'||ln==='thumbnail.png'){console.warn('[dupfix] extra file skipped:',n);continue}_have.add(ln);z.file(n,b,{createFolders:false})}}
  return z.generateAsync({type:'blob',compression:'DEFLATE'})}
@@ -1921,7 +1947,7 @@ async function saveRtpage(){if(typeof JSZip=='undefined')return toast('ZIP libra
 function askUnsaved(what){
  if(!(S.els.length&&window.__isDirty&&window.__isDirty()))return Promise.resolve(true);
  return new Promise(res=>{let done=false;
-  const fin=v=>{if(done)return;done=true;dlg.removeEventListener('click',bd);res(v)},bd=e=>{if(e.target===dlg)fin(false)};
+  const fin=v=>{if(done)return;done=true;dlg.removeEventListener('click',bd);res(v)},bd=e=>{if(e.target===dlg||e.target.closest('.dlg-x'))fin(false)};
   showDlg(`<h3>Unsaved changes</h3><p style="color:var(--mute);margin:0 0 6px">You have changes that are not saved. ${what}</p><div class="acts"><button class="b on" id="uq-s">Save</button><button class="b" id="uq-d">Don't save</button><button class="b" id="uq-c">Cancel</button></div>`);
   dlg.addEventListener('click',bd);
   box.querySelector('#uq-c').onclick=()=>{hideDlg();fin(false)};
@@ -4859,7 +4885,7 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
    const bt=p.show_grid===false?0:(+p.border_thickness||0),bc=p.border_color||'#94a3b8',pad=+p.cell_padding||0,base=String(p.id||'table');
    T.forEach((row,r)=>row.forEach((cell,c)=>{if(!cell||cell.hid)return;
     const rs=cell.rs||1,cs=cell.cs||1,x=Math.round(e.x+X[c]),y=Math.round(e.y+Y[r]),
-     w=X[Math.min(c+cs,X.length-1)]-X[c],h=Y[Math.min(r+rs,Y.length-1)]-Y[r],f=eff(p,cell,r),tag=base+'_r'+(r+1)+'c'+(c+1);
+     w=Math.round(e.x+X[Math.min(c+cs,X.length-1)])-x,h=Math.round(e.y+Y[Math.min(r+rs,Y.length-1)])-y,f=eff(p,cell,r),tag=base+'_r'+(r+1)+'c'+(c+1);
     const rp=Object.assign(defaults('multistaterectangle'),{id:tag+'_rect',color1:f.bg,color2:(f.plain&&p.rect_color2&&/gradient/i.test(p.colorstyle||''))?p.rect_color2:'',colorstyle:(f.plain&&p.rect_color2&&/gradient/i.test(p.colorstyle||''))?p.colorstyle:'solid',angle:+p.rect_angle||0,border_color:bc,border_thickness:bt,corner_radius:+p.rect_corner_radius||0,opacity:(p.rect_opacity===undefined||p.rect_opacity==='')?100:+p.rect_opacity});
     if(cell.rpt&&cell.rpt.name){rp.property=ptv(cell.rpt);rp.digitaltransform=(cell.rst||[]).filter(s=>s&&String(s.state)!==''&&s.color).map(s=>({state:String(s.state),color1:s.color}))}
     out.push({uid:'tx_'+e.uid+'_'+r+'_'+c+'_r',type:'multistaterectangle',x,y,w:w+bt,h:h+bt,rot:0,locked:false,p:rp});
@@ -5066,7 +5092,7 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
  'use strict';
  const RE=/^(.*)_r(\d+)c(\d+)_(rect|lbl)$/;
  /* v1.83: one-sided borders are thin Color Rectangles named <Table>_rRcC_bl / _bt / _br / _bb (left, top, right, bottom) */
- const LRE=/^(.*)_r(\d+)c(\d+)_b([ltrb])$/;
+ const LRE=/^(.*)_r(\d+)c(\d+)_b([ltrb]|x\d+)$/;
  function mkLine(color){const e=mkEl('multistaterectangle',0,0);Object.assign(e.p,{color1:color,color2:'',colorstyle:'solid',angle:0,corner_radius:0,opacity:100,border_thickness:0});
   e.p.digitaltransform=[{state:'',_nodata:true,color1:color}];return e}
  /* v1.80: the content layer (_lbl) of a table cell may be any of these types (Replace type) */
@@ -5107,21 +5133,57 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
   lbl.p.text='';lbl.p.is_label=true;const nk={r,c,rs:1,cs:1,rect,lbl,lines:{}};
   if(tmpl){nk.bt=tmpl.bt;Object.keys(tmpl.lines||{}).forEach(sd=>{const o=tmpl.lines[sd],e=mkLine(o.e.p.color1);nk.lines[sd]={e,t:o.t}})}
   return nk}
+ /* Table Radius: a Color Rectangle has ONE radius for all 4 corners, so the 3 inner corners of each table corner cell are squared off with small fillers (plus their border edges) */
+ function squareInner(M,k,R){const old=k.lines||{},lines={},have=[],out=[];
+  Object.keys(old).forEach(key=>{if(key[0]==='x')have.push(old[key].e);else lines[key]=old[key]});k.lines=lines;
+  const top=k.r===0,bot=k.r+k.rs===M.rows.length,lf=k.c===0,rt=k.c+k.cs===M.cols.length;
+  if(!R||!((top||bot)&&(lf||rt)))return out;
+  const b=k.rect,p=b.p,bw=+p.border_thickness||0;
+  /* the drawn corner is min(R, half width) wide and min(R, half height) tall, so fillers follow both */
+  const fw=Math.ceil(Math.min(R+bw,b.w/2)),fh=Math.ceil(Math.min(R+bw,b.h/2));
+  const add=(x,y,w,h,color)=>{const e=have[out.length]||mkLine(color);Object.assign(e,{x,y,w,h});
+   Object.assign(e.p,{id:M.prefix+'_r'+(k.r+1)+'c'+(k.c+1)+'_bx'+(out.length+1),color1:color,border_color:color,border_thickness:0,corner_radius:0,opacity:p.opacity});
+   lines['x'+(out.length+1)]={e,t:1};out.push(e)};
+  /* no piece has a border of its own: a border-coloured square first, then the cell colour inset from the two table edges (no thin line pieces) */
+  [[top&&lf,0,0],[top&&rt,1,0],[bot&&lf,0,1],[bot&&rt,1,1]].forEach(([round,right,low])=>{if(round)return;
+   const x=right?b.x+b.w-fw:b.x,y=low?b.y+b.h-fh:b.y;
+   if(!bw)return add(x,y,fw,fh,p.color1);
+   add(x,y,fw,fh,p.border_color);
+   add(right?x-1:x+bw,low?y-1:y+bw,fw-bw+1,fh-bw+1,p.color1)});
+  return out}
  function emit(M,removed){const X=[0],Y=[0];M.cols.forEach(w=>X.push(X[X.length-1]+w));M.rows.forEach(h=>Y.push(Y[Y.length-1]+h));
-  const live=new Set();
-  M.cells.forEach(k=>{const g0=Math.max(0,M.gap||0),x=Math.round(M.x0+X[k.c]),y=Math.round(M.y0+Y[k.r]),w=Math.max(2,X[k.c+k.cs]-X[k.c]-g0),h=Math.max(2,Y[k.r+k.rs]-Y[k.r]-g0),tag=M.prefix+'_r'+(k.r+1)+'c'+(k.c+1),kb=(k.bt==null?M.bt:k.bt),ext=Math.max(kb,1);
+  const live=new Set(),TR=tableRadius(M);
+  /* with a Table Radius the outer border must run all the way round: corner cells take the table's border */
+  /* each corner cell follows the border of the OTHER cells of its own section (header row / body rows), so a header and a body with different borders never leave thicker / thinner stubs at the corners */
+  if(TR){const C=new Set(cornerCells(M)),th=k=>+k.rect.p.border_thickness||0,rest=M.cells.filter(k=>!C.has(k)),
+   refOf=k=>{const hd=k.r===0,same=rest.filter(q=>(q.r===0)===hd);if(!same.length)return null;return same.sort((a,b)=>th(b)-th(a))[0]};
+   C.forEach(k=>{const ref=refOf(k);if(!ref)return;const t=th(ref);
+    if(t){if(th(k)!==t)k.ins=null;k.bt=t;k.rect.p.border_color=ref.rect.p.border_color}
+    else if(th(k)){k.ins=null;k.bt=0;k.rect.p.border_color=ref.rect.p.border_color}})}
+  M.cells.forEach(k=>{const g0=Math.max(0,M.gap||0),x=Math.round(M.x0+X[k.c]),y=Math.round(M.y0+Y[k.r]),w=Math.max(2,Math.round(M.x0+X[k.c+k.cs])-x-g0),h=Math.max(2,Math.round(M.y0+Y[k.r+k.rs])-y-g0),tag=M.prefix+'_r'+(k.r+1)+'c'+(k.c+1),kb=(k.bt==null?M.bt:k.bt),ext=Math.max(kb,1);
    Object.assign(k.rect,{x,y,w:w+ext,h:h+ext});k.rect.p.id=tag+'_rect';k.rect.p.border_thickness=kb;
    if(k.lbl){const q=k.ins;Object.assign(k.lbl,q?{x:x+q.l,y:y+q.t,w:Math.max(1,w-q.l-q.r),h:Math.max(1,h-q.t-q.b)}:{x,y,w,h});k.lbl.p.id=tag+'_lbl';if(!k.lbl.p.property&&k.lbl.p.nodatatext==='No Data')k.lbl.p.nodatatext=''}
-   Object.keys(k.lines||{}).forEach(sd=>{const o=k.lines[sd],t=o.t,g=sd==='l'?{x,y,w:t,h}:sd==='r'?{x:x+w-t,y,w:t,h}:sd==='t'?{x,y,w,h:t}:{x,y:y+h-t,w,h:t};/* v1.83: the line stays INSIDE its cell (thickness grows inward), no overhang */
+   Object.keys(k.lines||{}).filter(sd=>sd[0]!=='x').forEach(sd=>{const o=k.lines[sd],t=o.t,g=sd==='l'?{x,y,w:t,h}:sd==='r'?{x:x+w-t,y,w:t,h}:sd==='t'?{x,y,w,h:t}:{x,y:y+h-t,w,h:t};/* v1.83: the line stays INSIDE its cell (thickness grows inward), no overhang */
     Object.assign(o.e,g);o.e.p.id=tag+'_b'+sd;o.e.p.border_thickness=0;live.add(o.e)});
-   [k.rect,k.lbl,...Object.values(k.lines||{}).map(o=>o.e)].forEach(e=>{if(e&&!S.els.includes(e))S.els.push(e)})});
+   const fx=squareInner(M,k,TR);fx.forEach(e=>live.add(e));
+   [k.rect,k.lbl,...Object.values(k.lines||{}).map(o=>o.e)].forEach(e=>{if(e&&!S.els.includes(e))S.els.push(e)});
+   /* fillers sit directly above their Color Rectangle, below border lines and text */
+   fx.forEach(e=>S.els.splice(S.els.indexOf(e),1));S.els.splice(S.els.indexOf(k.rect)+1,0,...fx)});
   (removed||[]).forEach(e=>{const i=S.els.indexOf(e);if(i>=0)S.els.splice(i,1)});
   for(let i=S.els.length-1;i>=0;i--){const e=S.els[i],q=e&&e.p&&LRE.exec(e.p.id||'');if(q&&q[1]===M.prefix&&e.type==='multistaterectangle'&&!live.has(e))S.els.splice(i,1)}}
  const uids=L=>L.flatMap(k=>[k.rect.uid,k.lbl&&k.lbl.uid,...Object.values(k.lines||{}).map(o=>o.e.uid)]).filter(Boolean);
+ /* Table Radius stays on the outer corner cells when rows / columns are added or deleted */
+ const cornerCells=M=>M.cells.filter(k=>(k.r===0||k.r+k.rs===M.rows.length)&&(k.c===0||k.c+k.cs===M.cols.length));
+ const radiusOf=k=>+k.rect.p.corner_radius||0;
+ function tableRadius(M){const C=cornerCells(M),v=C.length?radiusOf(C[0]):0;
+  if(!v||C.some(k=>radiusOf(k)!==v))return 0;
+  return M.cells.length>C.length&&M.cells.every(k=>radiusOf(k)===v)?0:v}
+ function keepRadius(M,v){if(!v)return;const C=new Set(cornerCells(M));
+  M.cells.forEach(k=>{if(C.has(k))k.rect.p.corner_radius=v;else if(radiusOf(k)===v)k.rect.p.corner_radius=0})}
  function run(fn,needSel){const pf=selPrefix();if(!pf)return;const M=model(pf);if(!M)return toast('Table cells not found');
   const R=range(M);if(needSel!==false&&!R)return toast('Select a table cell first');
-  const removed=[],out=fn(M,R,removed);if(out===false)return;
-  emit(M,removed);const alive=new Set(S.els.map(e=>e.uid));
+  const tr=tableRadius(M),removed=[],out=fn(M,R,removed);if(out===false)return;
+  keepRadius(M,tr);emit(M,removed);const alive=new Set(S.els.map(e=>e.uid));
   sel=(out||sel).filter(u=>alive.has(u));commit();refresh()}
  const hit=(k,R)=>k.r<=R.r2&&k.r+k.rs-1>=R.r1&&k.c<=R.c2&&k.c+k.cs-1>=R.c1;
  function ask(title,label,val,cb){showDlg(`<h3>${title}</h3><div style="display:flex;gap:8px;align-items:center;margin:8px 0"><label for="gtN">${label}</label><input id="gtN" type="number" min="10" max="2000" value="${val}" style="width:90px"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="b" data-x="1">Cancel</button><button class="b" id="gtOk">OK</button></div>`);
@@ -5171,7 +5233,7 @@ try{rulDraw();refresh()}catch(e){dbg(e)}
     if(k.lbl){k.lbl.p.fontcolor='#ffffff';if(!String(k.lbl.p.fontstyle||'').includes('B'))k.lbl.p.fontstyle=String(k.lbl.p.fontstyle||'')+'B'}})})},
   gbp(){run(M=>{M.cells.forEach(k=>{if(k.bt>0||!Object.keys(k.lines||{}).length)k.bt=Math.min(8,(k.bt||0)+1)});M.bt=Math.min(8,M.bt+1)},false)},gbm(){run(M=>{M.cells.forEach(k=>{if(k.bt>0)k.bt=Math.max(0,k.bt-1)});M.bt=Math.max(0,M.bt-1)},false)}};
  Object.assign(CMD,ops);
- window.__tbl={RE,LRE,mkLine,TBLT,selPrefix,model,emit,cover,range,hit,uids,selCells,newCell};
+ window.__tbl={cornerCells,RE,LRE,mkLine,TBLT,selPrefix,model,emit,cover,range,hit,uids,selCells,newCell};
  RIB.gtable=[
   ['Rows',[['Row above','grib'],['Row below','gria'],['Delete row','grd'],['Height…','grh','Row height'],['Equal rows','gre']]],
   ['Columns',[['Col left','gcib'],['Col right','gcia'],['Delete col','gcd'],['Width…','gcw','Column width'],['Equal cols','gce']]],
@@ -5640,8 +5702,8 @@ function tblAskSize(x,y){
    fcolor:hx6(lp.fontcolor||'#111827'),fsize:+lp.fontsize||13,bold:/B/.test(String(lp.fontstyle||'')),align:lp.textalign||'Center',bd:readBorder(k,pf+s),zebra:false,stripe:ZEB[pf]||'#f1f5f9'};
   if(s==='b'){const k2=L.find(x=>x.r===2);if(k2&&hx6(k2.rect.p.color1).toLowerCase()!==o.back.toLowerCase()){o.zebra=true;o.stripe=hx6(k2.rect.p.color1)}}
   return o}
- function applyBody(M,st){secCells(M,'b').forEach(k=>{const p=k.rect.p,z=st.zebra&&k.r%2===0;
-  setC1(k.rect,z?st.stripe:st.back);p.colorstyle=z?'solid':st.cs;p.color2=z?'':st.c2;p.angle=st.angle;p.corner_radius=st.radius;p.opacity=st.opacity})}
+ function applyBody(M,st,setR){secCells(M,'b').forEach(k=>{const p=k.rect.p,z=st.zebra&&k.r%2===0;
+  setC1(k.rect,z?st.stripe:st.back);p.colorstyle=z?'solid':st.cs;p.color2=z?'':st.c2;p.angle=st.angle;if(setR)p.corner_radius=st.radius;p.opacity=st.opacity})}
  function setBorder(M,s,prop,v,pf){const L=secCells(M,s),cur=readBorder(L[0],pf+s),mem=BMEM[pf+s]||(BMEM[pf+s]={});
   let st=cur.style,color=cur.color,t=cur.t;
   if(prop==='style')st=v;else if(prop==='color')color=v;else if(prop==='t')t=Math.max(1,Math.min(20,Math.round(v)||1));
@@ -5651,14 +5713,15 @@ function tblAskSize(x,y){
    else{k.bt=0;k.rect.p.border_thickness=0;k.rect.p.border_color=k.rect.p.color1;if(st!=='none'){const sd=SIDES[st],o=old[sd]||{e:T.mkLine(color)};o.t=t;setC1(o.e,color);k.lines[sd]=o}}})}
  function tblSet(key,v,done){const v0=TM.view;if(!v0)return;const pf=v0.prefix,M=T.model(pf);if(!M)return;
   const parts=key.split('.'),s=parts[0],prop=parts.slice(1).join('.');if(key==='t.gap')M.gap=Math.max(0,Math.min(20,Math.round(v)||0));
-  const L=key==='t.gap'?[1]:secCells(M,s);if(!L.length)return;
-  if(key==='t.gap'){}
+  if(key==='t.radius')T.cornerCells(M).forEach(k=>{k.rect.p.corner_radius=Math.max(0,Math.min(200,Math.round(v)||0))});
+  const L=s==='t'?[1]:secCells(M,s);if(!L.length)return;
+  if(s==='t'){}
   else if(prop.indexOf('bd.')===0)setBorder(M,s,prop.slice(3),v,pf);
   else if(s==='b'&&/^(back|c2|cs|angle|radius|opacity|zebra|stripe)$/.test(prop)){const st=readSec(M,'b',pf);
    if(prop==='zebra'&&!v)ZEB[pf]=st.stripe;if(prop==='stripe')ZEB[pf]=v;
    st[prop]=v;if(prop==='cs'&&v!=='solid'&&!st.c2)st.c2='#16a34a';
    if(prop==='zebra'&&v&&!M.cells.some(k=>k.r===2)){toast('Add a second body row to see striped rows');st.zebra=false}
-   applyBody(M,st)}
+   applyBody(M,st,prop==='radius')}
   else if(prop==='back')L.forEach(k=>setC1(k.rect,v));
   else if(prop==='radius')L.forEach(k=>{k.rect.p.corner_radius=v});
   else L.forEach(k=>{const lb=k.lbl;if(!lb)return;const q=lb.p;
@@ -5680,7 +5743,7 @@ function tblAskSize(x,y){
    bdr=(s,b)=>sel('Border Style',s+'.bd.style',b.style,BS)+col('Border Color',s+'.bd.color',b.color)+num('Border Thickness',s+'.bd.t',b.t,1,20),
    txt=(s,o)=>col('Font Color',s+'.fcolor',o.fcolor)+num('Font Size',s+'.fsize',o.fsize,6,200)+(s==='h'?chk('Bold',s+'.bold',o.bold):'')+sel('Text Alignment',s+'.align',o.align,AL),
    H=readSec(M,'h',pf),B=readSec(M,'b',pf);
-  let h=`<details data-g="Table"${OPEN.has('Table')?' open':''}><summary>Table</summary><div>${num('Cell Gap (px)','t.gap',M.gap||0,0,20)}</div></details>`;
+  let h=`<details data-g="Table"${OPEN.has('Table')?' open':''}><summary>Table</summary><div>${num('Cell Gap (px)','t.gap',M.gap||0,0,20)}${num('Table Radius (px)','t.radius',+((T.cornerCells(M)[0]||{rect:{p:{}}}).rect.p.corner_radius)||0,0,200)}</div></details>`;
   if(H)h+=`<details data-g="Header"${OPEN.has('Header')?' open':''}><summary>Header</summary><div>${col('Header Background','h.back',H.back)}${txt('h',H)}${num('Corner Radius','h.radius',H.radius,0,200)}${bdr('h',H.bd)}</div></details>`;
   if(B)h+=`<details data-g="Body"${OPEN.has('Body')?' open':''}><summary>Body</summary><div>${col('Color 1 (Background)','b.back',B.back)}${col('Color 2 (gradient)','b.c2',B.c2||'#16a34a')}${sel('Color Style','b.cs',B.cs,CS)}${num('Gradient Angle','b.angle',B.angle,-360,360)}${num('Corner Radius','b.radius',B.radius,0,200)}${rng('Opacity','b.opacity',B.opacity)}${chk('Striped Rows','b.zebra',B.zebra)}${col('Stripe Color','b.stripe',B.stripe)}${txt('b',B)}${bdr('b',B.bd)}</div></details>`;
   return h}

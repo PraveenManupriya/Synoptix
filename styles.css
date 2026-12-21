@@ -1219,3 +1219,6 @@ html body #res-pop .rp-foot .rp-up:hover{background:color-mix(in srgb,var(--acc)
 #dlg .box>h3{top:-22px}
 #dlg .acts{bottom:-20px}
 @media (max-width:700px){#dlg .box>h3{top:-18px}#dlg .acts{bottom:calc(-16px - env(safe-area-inset-bottom))}}
+
+/* v1.99 mobile: the floating "N cells selected / Keep only one type" bar sat on top of the open Cell List / Properties sheet and covered the folder header and the bottom rows (double-tap rename on a folder hit the bar instead). Hide it while a sheet is open; it comes back when the sheet is closed. */
+@media(max-width:900px),(pointer:coarse) and (max-height:520px){body.show-pp #typebar,body.show-tb #typebar{display:none!important}}
