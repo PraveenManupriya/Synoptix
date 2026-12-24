@@ -2958,6 +2958,23 @@ renderObjBar();startup();
   for(const k of wantStops){const i=k.lastIndexOf('|'),n=k.slice(0,i),f=+k.slice(i+1);if(f<=0)continue;const r=resOf(n);if(!r||r.res.mime!=='image/gif')continue;const c=gifFrameCanvas(r.res.bytes,f);if(c)GEN.frames[r.name+'|'+f]=pngOf(c);const rb=gifRebuild(r.res.bytes,false,f);if(rb)GEN.starts[r.name+'|'+f]=ab2b64(rb)}
  };
 
+ /* The RT editor fails with "Object reference not set" when a state table has no <default>/<nodata>:
+    always write both, and give animation states the property types it expects. */
+ function completeDT(dt,isAnim){
+  if(!dt||typeof dt!=='object'||Array.isArray(dt))return;
+  if(!Array.isArray(dt.boundaries))dt.boundaries=[];
+  if(!Array.isArray(dt.values))dt.values=[];
+  const blank=()=>({properties:[],value:''});
+  if(!dt.default)dt.default=blank();
+  if(!dt.nodata)dt.nodata=blank();
+  if(isAnim){const n=dt.nodata.properties||(dt.nodata.properties=[]);if(!n.some(p=>p.name==='speed'))n.unshift({name:'speed',value:'0'})}
+  for(const st of[...dt.values,...dt.boundaries,dt.default,dt.nodata]){
+   if(!Array.isArray(st.properties))st.properties=[];
+   if(!isAnim)continue;
+   const sp=st.properties.findIndex(p=>p.name==='speed');
+   if(sp>=0&&!st.properties.some(p=>p.name==='stop_frame'))st.properties.splice(sp+1,0,{name:'stop_frame',value:''});
+   for(const p of st.properties)if(p.name==='speed'||p.name==='stop_frame')p.type='int'}}
+
  // ---------- the exporter ----------
  const prev=window.jsonPayload;
  window.jsonPayload=function(withRes){
@@ -2987,7 +3004,10 @@ renderObjBar();startup();
      const o=orig.get(pr.name);
      if(o&&typeof convIn==='function'&&String(scalar(convIn(cell.type,pr.name,o.t,o.v)))===String(scalar(v)))v=o.v;else v=scalar(v);
     }
-    if(structured&&pr.name==='digitaltransform'&&cell.type==='digitalanimation'&&e)applyAnim(v,e.p);
+    if(pr.name==='digitaltransform'&&structured){const an=cell.type==='digitalanimation';completeDT(v,an);if(an&&e)applyAnim(v,e.p)}
+    if(cell.type==='digitalanimation'){
+     if(pr.name==='speed'&&v===''){v='0';t='int'}
+     if(pr.name==='default_image'&&!t)t='resource/animation'}
     if(v!==undefined&&v!==null)q.value=v;
     if(t!==undefined&&!structured&&pr.name!=='property')q.type=t;
     props.push(q);
@@ -4695,6 +4715,7 @@ async function renderPageCanvas(scale,withGrid){
  const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('the browser could not draw the page'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
  const cv=document.createElement('canvas');cv.width=Math.round(W*scale);cv.height=Math.round(H*scale);const x=cv.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);
  cv.__css={w:W,h:H};return cv}
+window.renderPageCanvas=renderPageCanvas;
 function makePdf(jpg,pxW,pxH,wCss,hCss){const enc=new TextEncoder(),chunks=[],off=[];let len=0;
  const put=x=>{const b=typeof x=='string'?enc.encode(x):x;chunks.push(b);len+=b.length};
  const W=(wCss*.75).toFixed(2),H=(hCss*.75).toFixed(2);put('%PDF-1.4\n');
