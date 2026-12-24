@@ -979,13 +979,13 @@ function dlgAbout(){showDlg(`<div class="sx-about">
     <h3>Synoptix 2026</h3>
     <div class="sx-about-sub">SCADA &amp; IBMS Page Designer</div>
     <p>Create, configure and preview interactive pages with<br class="sx-about-break"> flexible cell properties, then export your designs.</p>
-    <div class="sx-about-version">Version ${VER} · Updated 20 December 2026</div>
+    <div class="sx-about-version">Version ${VER} · Updated 24 December 2026</div>
   </div>
   <div class="sx-about-updates">
     <div class="sx-about-updates-title">Latest updates</div>
+    <div><b>2.00</b> New Air Wave tool: draw animated air flow and add it to your page.</div>
+    <div><b>1.99</b> Better point import and picking; more cell properties now work.</div>
     <div><b>1.96</b> Saved colour sets are easier to choose and manage.</div>
-    <div><b>1.95</b> Improved Reflow, Loading and export reliability.</div>
-    <div><b>1.94</b> Smarter Reflow detection for related cells and tables.</div>
   </div>
   <div class="sx-about-foot"><button class="b" data-x="1">Close</button></div>
 </div>`)}
